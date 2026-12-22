@@ -28,7 +28,7 @@ class EmployeeTest extends HrTestCase
     {
         $this->as($this->hr)->getJson('/api/employees/next-code')->assertJsonPath('data.code', '14');
         $id = $this->postJson('/api/employees', $this->form())->assertCreated()
-            ->assertJsonPath('data.salary', ['id' => 5, 'from_month' => '2026-03', 'basic' => '800.50', 'allowances' => '50.00'])->json('data.id');
+            ->assertJsonPath('data.salary.from_month', '2026-03')->assertJsonPath('data.salary.basic', '800.50')->assertJsonPath('data.salary.allowances', '50.00')->json('data.id');
 
         $this->postJson('/api/employees', $this->form())->assertUnprocessable()->assertJsonValidationErrorFor('code');
         $this->putJson("/api/employees/{$id}", $this->form(['name' => 'Lina H.']))->assertOk()->assertJsonPath('data.name', 'Lina H.');

@@ -24,7 +24,10 @@ const deleting = ref(null);
 
 <template>
     <PageHeader :title="t('nav.recruitment')" :subtitle="t('recruitment.subtitle')">
-        <button class="btn" @click="creating = true">{{ t('recruitment.new') }}</button>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="/careers" target="_blank" class="btn-secondary">{{ t('recruitment.page') }}</a>
+            <button class="btn" @click="creating = true">{{ t('recruitment.new') }}</button>
+        </div>
     </PageHeader>
 
     <Panel>

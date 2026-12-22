@@ -70,7 +70,7 @@ class PayrollService
         return $employees->map(function (Employee $employee) use ($month, $to, $sheets, $adjustments, $advances, $rules) {
             $mine = $adjustments->get($employee->id, collect());
             $amounts = fn (AdjustmentKind $kind) => $mine->where('kind', $kind)
-                ->map(fn (Adjustment $a) => ['amount' => $a->amount, 'reason' => $a->reason])->values()->all();
+                ->map(fn (Adjustment $a) => $a->only(['amount', 'minutes', 'reason']))->values()->all();
             $salary = $employee->salaryIn($month);
             $totals = $sheets[$employee->id]->totals();
 
@@ -87,6 +87,8 @@ class PayrollService
                     'name' => $employee->name,
                     'position' => $employee->position->title,
                     'department' => $employee->position->department->name,
+                    'bank_name' => $employee->bank_name,
+                    'bank_account' => $employee->bank_account,
                 ],
             ]))->setRelation('employee', $employee);
         });
@@ -120,11 +122,20 @@ class PayrollService
         });
     }
 
+    /** The day the salaries were handed out, or null to take that back. */
+    public function markPaid(string $month, ?string $day): void
+    {
+        Payroll::where('month', $month)->firstOrFail()->update(['paid_on' => $day]);
+    }
+
     /** To correct a mistake. Only the last month, because the ones after it were built on it. */
     public function reopen(string $month): void
     {
         if ($month !== Payroll::lastClosed()) {
             throw new ConflictException(__('messages.payroll.only_last'));
+        }
+        if (Payroll::where('month', $month)->value('paid_on') !== null) {
+            throw new ConflictException(__('messages.payroll.paid'));
         }
 
         DB::transaction(function () use ($month) {

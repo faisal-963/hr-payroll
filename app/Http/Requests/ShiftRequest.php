@@ -19,6 +19,10 @@ class ShiftRequest extends FormRequest
             'grace_minutes' => ['required', 'integer', 'between:0,120'],
             'work_days' => ['required', 'array', 'min:1'],
             'work_days.*' => ['integer', 'distinct', 'between:0,6'],
+            'is_flexible' => ['required', 'boolean'],
+            'late_steps' => ['nullable', 'array', 'max:6'],
+            'late_steps.*.after' => ['required', 'integer', 'distinct', 'between:1,960'],
+            'late_steps.*.minutes' => ['required', 'integer', 'between:0,960'],
         ];
     }
 

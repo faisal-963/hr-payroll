@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\DocumentType;
 use App\Models\Employee;
 use App\Models\Punch;
 use App\Models\User;
@@ -94,6 +95,11 @@ abstract class HrTestCase extends TestCase
     protected function leave(string $from, string $to, string $type = 'annual'): array
     {
         return ['kind' => 'leave', 'leave_type' => $type, 'starts_on' => $from, 'ends_on' => $to];
+    }
+
+    protected function documentType(string $name = 'Passport', bool $required = false): int
+    {
+        return DocumentType::create(['name' => $name, 'is_required' => $required])->id;
     }
 
     /** Sent by the person and approved by HR. */

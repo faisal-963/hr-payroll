@@ -2,12 +2,14 @@
 
 namespace Database\Seeders;
 
-use App\Enums\DocumentType;
 use App\Enums\Role;
+use App\Enums\WorkMode;
 use App\Models\Adjustment;
 use App\Models\Department;
+use App\Models\DocumentType;
 use App\Models\Employee;
 use App\Models\Holiday;
+use App\Models\Policy;
 use App\Models\Position;
 use App\Models\Punch;
 use App\Models\PunchImport;
@@ -51,18 +53,23 @@ class DatabaseSeeder extends Seeder
         $this->structure($shifts);
         $this->holidays();
         $this->documents();
+        $this->policies();
         ShiftAssignment::create([
             'employee_id' => $this->people['109']->id, 'shift_id' => $shifts['Evening']->id,
             'starts_on' => $this->now->startOfWeek(0), 'ends_on' => $this->now->startOfWeek(0)->addDays(13),
         ]);
         $this->requests();
         $this->fingerprints($firstMonth);
+        $this->missedFingerprint();
         $this->adjustments($firstMonth);
         $this->recruitment();
 
         $payroll = app(PayrollService::class);
         foreach ([$firstMonth, Month::add($firstMonth, 1)] as $month) {
-            $this->at(Month::add($month, 1).'-02 10:00', fn () => $payroll->close($month, $this->hr));
+            $this->at(Month::add($month, 1).'-02 10:00', function () use ($payroll, $month) {
+                $payroll->close($month, $this->hr);
+                $payroll->markPaid($month, now()->toDateString());
+            });
         }
     }
 
@@ -75,6 +82,10 @@ class DatabaseSeeder extends Seeder
                 'name' => $name, 'starts_at' => $from, 'ends_at' => $to, 'break_minutes' => 30, 'grace_minutes' => 10, 'work_days' => [0, 1, 2, 3, 4],
             ]);
         }
+        $shifts['Night']->update(['late_steps' => [['after' => 15, 'minutes' => 30], ['after' => 30, 'minutes' => 60]]]);
+        $shifts['Flexible'] = Shift::create([
+            'name' => 'Flexible', 'starts_at' => '08:00', 'ends_at' => '16:00', 'break_minutes' => 30, 'grace_minutes' => 10, 'work_days' => [0, 1, 2, 3, 4], 'is_flexible' => true,
+        ]);
 
         return $shifts;
     }
@@ -102,7 +113,7 @@ class DatabaseSeeder extends Seeder
             ['101', 'Samir Haddad', 'General Manager', null, 'Morning', 9, 2600, 400, null],
             ['102', 'Rana Khoury', 'HR Manager', '101', 'Morning', 6, 1500, 150, 'hr'],
             ['103', 'Omar Saleh', 'Production Manager', '101', 'Morning', 7, 1700, 200, 'manager'],
-            ['104', 'Layal Nassar', 'Sales Manager', '101', 'Morning', 5, 1600, 250, null],
+            ['104', 'Layal Nassar', 'Sales Manager', '101', 'Flexible', 5, 1600, 250, null],
             ['105', 'Karim Aziz', 'Team Leader', '103', 'Morning', 4, 1100, 100, null],
             ['106', 'Yousef Darwish', 'Team Leader', '103', 'Night', 4, 1100, 180, null],
             ['107', 'Hadi Mansour', 'Technician', '105', 'Morning', 2, 800, 50, 'employee'],
@@ -111,7 +122,7 @@ class DatabaseSeeder extends Seeder
             ['110', 'Majd Rahal', 'Technician', '106', 'Night', 2, 800, 120, null],
             ['111', 'Tarek Younes', 'Technician', '106', 'Night', 0, 740, 120, null],
             ['112', 'Dima Sheikh', 'Quality Inspector', '103', 'Morning', 3, 900, 60, null],
-            ['113', 'Maya Barakat', 'Sales Representative', '104', 'Morning', 2, 850, 120, null],
+            ['113', 'Maya Barakat', 'Sales Representative', '104', 'Flexible', 2, 850, 120, null],
             ['114', 'Ziad Halabi', 'Sales Representative', '104', 'Morning', 1, 820, 120, null],
             ['115', 'Bassel Khatib', 'Warehouse Supervisor', '101', 'Morning', 5, 950, 80, null],
             ['116', 'Anas Qasim', 'Driver', '115', 'Morning', 2, 700, 100, null],
@@ -120,6 +131,8 @@ class DatabaseSeeder extends Seeder
             $employee = Employee::create([
                 'code' => $code, 'name' => $name, 'email' => strtolower(str_replace(' ', '.', $name)).'@example.com', 'phone' => '+963 900 000 '.$code,
                 'position_id' => $positions[$title]->id, 'manager_id' => $manager ? $this->people[$manager]->id : null, 'shift_id' => $shifts[$shift]->id, 'hired_on' => $hired,
+                'work_mode' => ['104' => WorkMode::Hybrid, '113' => WorkMode::Remote][$code] ?? WorkMode::OnSite,
+                'bank_name' => 'Demo Bank', 'bank_account' => "DEMO-0000-0{$code}",
             ]);
             $employee->salaries()->create(['from_month' => $hired->format('Y-m'), 'basic' => $basic * 100, 'allowances' => $allowances * 100]);
 
@@ -147,12 +160,48 @@ class DatabaseSeeder extends Seeder
 
     private function documents(): void
     {
+        $types = [];
+        foreach (['Contract' => true, 'Identity card' => true, 'Health card' => true, 'Passport' => false, 'Residence permit' => false, 'Driving licence' => false] as $name => $required) {
+            $types[$name] = DocumentType::create(['name' => $name, 'is_required' => $required])->id;
+        }
+
+        // Most papers are fine; these few expire soon or have expired, and some people never brought theirs.
+        $days = ['107' => ['Contract' => 12], '111' => ['Contract' => 21], '110' => ['Health card' => 27], '112' => ['Health card' => -9]];
+        $missing = ['111' => ['Health card'], '114' => ['Health card'], '116' => ['Identity card', 'Health card']];
+        foreach ($this->people as $code => $person) {
+            foreach (['Contract' => 'C', 'Identity card' => 'ID', 'Health card' => 'H'] as $name => $prefix) {
+                if (! in_array($name, $missing[$code] ?? [], true)) {
+                    $person->documents()->create([
+                        'document_type_id' => $types[$name], 'number' => "{$prefix}-2{$code}", 'expires_on' => $this->now->addDays($days[$code][$name] ?? 200 + (int) $code),
+                    ]);
+                }
+            }
+        }
+        $this->people['116']->documents()->create(['document_type_id' => $types['Driving licence'], 'number' => 'DL-55810', 'expires_on' => $this->now->subDays(4)]);
+    }
+
+    private function policies(): void
+    {
         foreach ([
-            ['107', DocumentType::Contract, 'C-2107', 12], ['111', DocumentType::Contract, 'C-2111', 21], ['116', DocumentType::License, 'DL-55810', -4],
-            ['110', DocumentType::HealthCard, 'H-9034', 27], ['103', DocumentType::Contract, 'C-2103', 240], ['107', DocumentType::Identity, 'ID-448201', 900],
-            ['102', DocumentType::Contract, 'C-2102', 310],
-        ] as [$code, $type, $number, $days]) {
-            $this->people[$code]->documents()->create(['type' => $type, 'number' => $number, 'expires_on' => $this->now->addDays($days)]);
+            'Working hours' => "Work starts at the time of your shift. Up to 10 minutes later is fine; after that the delay is taken off.\nIf the device missed your fingerprint, send a request on the same day.",
+            'Leave' => "Ask for annual leave at least three days ahead.\nWhoever is ill tells their manager in the morning and brings the doctor’s note on the first day back.",
+            'Safety in the workshop' => 'Safety shoes and glasses are worn at every machine. Whoever sees something dangerous stops the machine first and asks later.',
+            'Advances' => 'An advance can be up to two basic salaries and is paid back in instalments with the salary.',
+        ] as $title => $body) {
+            Policy::create(['title' => $title, 'body' => $body]);
+        }
+    }
+
+    /** Somebody noticed that one of their fingerprints is missing and asks for it: a request that waits for the manager. */
+    private function missedFingerprint(): void
+    {
+        $from = $this->now->subMonthsNoOverflow(1)->startOfMonth()->toDateString();
+        $punch = Punch::whereIn('employee_id', Employee::whereHas('shift', fn ($q) => $q->where('name', 'Morning'))->select('id'))->where('punched_at', '>=', $from)
+            ->selectRaw('employee_id, date(punched_at) as day, min(punched_at) as punched_at')->groupBy('employee_id')->groupByRaw('date(punched_at)')
+            ->havingRaw('count(*) = 1 and date(min(punched_at)) < ?', [$this->now->toDateString()])->orderByDesc('day')->first();
+        if ($punch !== null) {
+            $code = Employee::find($punch->employee_id)->code;
+            $this->request($code, ['kind' => 'punch', 'starts_on' => $punch->day, 'from_time' => '16:02', 'reason' => 'The device did not read it'], false, 0);
         }
     }
 
@@ -183,13 +232,14 @@ class DatabaseSeeder extends Seeder
         }
     }
 
-    private function request(string $code, array $data, bool $approve): void
+    /** @param int $ahead how many days before the first day it was sent */
+    private function request(string $code, array $data, bool $approve, int $ahead = 3): void
     {
         $service = app(RequestService::class);
         $employee = $this->people[$code]->load(['salaries', 'shift']);
-        $sent = min($this->now->subDays(1)->toDateString(), CarbonImmutable::parse($data['starts_on'])->subDays(3)->toDateString());
+        $sent = min($this->now->subDays(1)->toDateString(), CarbonImmutable::parse($data['starts_on'])->subDays($ahead)->toDateString());
 
-        $request = $this->at("{$sent} 09:30", fn () => $service->submit($employee, $data));
+        $request = $this->at("{$sent} ".($ahead ? '09:30' : '20:00'), fn () => $service->submit($employee, $data));
         if ($approve) {
             $this->at("{$sent} 13:00", fn () => $service->approve($request, $this->hr, null));
         }
@@ -210,7 +260,7 @@ class DatabaseSeeder extends Seeder
         foreach (Month::range($from, $today) as $day) {
             foreach ($people as $person) {
                 $onLeave = $away->contains(fn (object $r) => $r->employee_id === $person->id && $r->starts_on <= $day && $day <= $r->ends_on);
-                if ($onLeave || ! $person->employedOn($day) || ! $calendar->isWorkingDay($person, $day)) {
+                if ($onLeave || $person->work_mode === WorkMode::Remote || ! $person->employedOn($day) || ! $calendar->isWorkingDay($person, $day)) {
                     continue;
                 }
                 $extra = (int) $overtime->first(fn (object $r) => $r->employee_id === $person->id && $r->starts_on === $day)?->minutes;
@@ -270,6 +320,8 @@ class DatabaseSeeder extends Seeder
         ] as [$offset, $code, $kind, $amount, $reason]) {
             Adjustment::create(['employee_id' => $this->people[$code]->id, 'month' => Month::add($firstMonth, $offset), 'kind' => $kind, 'amount' => $amount, 'reason' => $reason]);
         }
+        // As working time, so it is worth more for somebody who earns more.
+        Adjustment::create(['employee_id' => $this->people['115']->id, 'month' => Month::add($firstMonth, 2), 'kind' => 'bonus', 'minutes' => 240, 'reason' => 'Stocktaking on a Friday']);
     }
 
     private function recruitment(): void
@@ -277,7 +329,12 @@ class DatabaseSeeder extends Seeder
         $interview = fn (int $days, int $hour) => $this->workday($days)->setTime($hour, 0);
         $technician = Vacancy::create(['position_id' => Position::where('title', 'Technician')->value('id'), 'openings' => 1, 'description' => 'Assembly line, morning shift. Two years of experience.']);
         $technician->candidates()->createMany([
-            ['name' => 'Rami Said', 'phone' => '+963 900 000 301', 'source' => 'Website', 'stage' => 'applied', 'expected_salary' => 75000],
+            [
+                'name' => 'Rami Said', 'phone' => '+963 900 000 301', 'email' => 'rami.said@example.com', 'source' => 'Website', 'stage' => 'applied', 'expected_salary' => 75000,
+                'city' => 'Damascus', 'available_from' => $this->now->addDays(20), 'message' => 'I have built kitchens for three years and would like to work in a larger workshop.',
+                'education' => [['degree' => 'Diploma in carpentry', 'school' => 'Technical Institute', 'year' => $this->now->year - 4]],
+                'experience' => [['title' => 'Carpenter', 'company' => 'Al-Noor Kitchens', 'from' => $this->now->year - 3, 'to' => null]],
+            ],
             ['name' => 'Salma Fares', 'phone' => '+963 900 000 302', 'source' => 'Referral', 'stage' => 'interview', 'expected_salary' => 80000, 'interview_at' => $interview(1, 11)],
             ['name' => 'Ghassan Odeh', 'phone' => '+963 900 000 303', 'source' => 'LinkedIn', 'stage' => 'offer', 'expected_salary' => 78000, 'notes' => 'Can start next month.'],
             ['name' => 'Jad Hamdan', 'phone' => '+963 900 000 304', 'source' => 'Website', 'stage' => 'rejected', 'expected_salary' => 120000],

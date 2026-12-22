@@ -4,6 +4,7 @@ import { api } from '../api';
 import { auth } from '../auth';
 import { isolate, toDateInput } from '../format';
 import { t } from '../kit/i18n';
+import { codes, label } from '../labels';
 import { land } from '../landed';
 import { toast } from '../toast';
 import { useForm } from '../composables/useForm';
@@ -20,7 +21,8 @@ const props = defineProps({ open: Boolean, employee: Object, candidate: Object, 
 const emit = defineEmits(['close', 'saved']);
 
 const form = useForm({
-    code: '', name: '', email: '', phone: '', position_id: '', manager_id: '', shift_id: '', hired_on: '', left_on: '', annual_leave_days: 21, notes: '', basic: '', allowances: '',
+    code: '', name: '', email: '', phone: '', position_id: '', manager_id: '', shift_id: '', hired_on: '', left_on: '', annual_leave_days: 21, work_mode: 'on_site',
+    bank_name: '', bank_account: '', notes: '', basic: '', allowances: '',
 });
 const departments = ref([]);
 const shifts = ref([]);
@@ -40,6 +42,7 @@ watch(
                 ? {
                       code: e.code, name: e.name, email: e.email ?? '', phone: e.phone ?? '', position_id: e.position.id, manager_id: e.manager?.id ?? '', shift_id: e.shift.id,
                       hired_on: e.hired_on, left_on: e.left_on ?? '', annual_leave_days: e.annual_leave_days, notes: e.notes ?? '',
+                      work_mode: e.work_mode, bank_name: e.bank_name ?? '', bank_account: e.bank_account ?? '',
                   }
                 : { name: c?.name ?? '', email: c?.email ?? '', phone: c?.phone ?? '', basic: c?.expected_salary ?? '', position_id: props.positionId ?? '', hired_on: toDateInput(new Date()) },
         );
@@ -102,6 +105,11 @@ async function save() {
                     <option v-for="shift in shifts" :key="shift.id" :value="shift.id">{{ shift.name }} · {{ shift.starts_at }}–{{ shift.ends_at }}</option>
                 </select>
             </FormField>
+            <FormField :label="t('fields.workMode')" name="work_mode" :errors="form.errors" :hint="t(`employees.workHints.${form.fields.work_mode}`)">
+                <select v-model="form.fields.work_mode" class="input">
+                    <option v-for="code in codes('workModes')" :key="code" :value="code">{{ label('workModes', code) }}</option>
+                </select>
+            </FormField>
             <template v-if="!employee">
                 <FormField :label="t('fields.basic')" name="basic" :errors="form.errors">
                     <input v-model="form.fields.basic" class="input" inputmode="decimal" required dir="ltr" :placeholder="auth.user.currency" />
@@ -121,6 +129,12 @@ async function save() {
             </FormField>
             <FormField v-if="employee" :label="t('fields.leftOn')" name="left_on" :errors="form.errors" :hint="t('employees.leftHint')" optional>
                 <input v-model="form.fields.left_on" type="date" class="input" />
+            </FormField>
+            <FormField :label="t('fields.bankName')" name="bank_name" :errors="form.errors" optional>
+                <input v-model="form.fields.bank_name" class="input" maxlength="100" />
+            </FormField>
+            <FormField :label="t('fields.bankAccount')" name="bank_account" :errors="form.errors" optional>
+                <input v-model="form.fields.bank_account" class="input" maxlength="50" dir="ltr" />
             </FormField>
             <FormField :label="t('fields.notes')" name="notes" :errors="form.errors" class="sm:col-span-2" optional>
                 <textarea v-model="form.fields.notes" rows="2" class="input"></textarea>

@@ -8,13 +8,13 @@ import { t } from './kit/i18n';
  */
 const TONES = {
     roles: { employee: 'soft', hr: 'act' },
-    requestKinds: { leave: 'piece', permission: 'piece', overtime: 'piece', advance: 'piece' },
+    requestKinds: { leave: 'piece', permission: 'piece', overtime: 'piece', advance: 'piece', punch: 'piece' },
     requestStatuses: { pending: 'warn', approved: 'act', rejected: 'danger', cancelled: 'soft' },
     leaveTypes: { annual: 'piece', sick: 'piece', special: 'piece', unpaid: 'piece' },
-    documentTypes: { contract: 'soft', identity: 'soft', passport: 'soft', residency: 'soft', health_card: 'soft', license: 'soft', other: 'soft' },
+    workModes: { on_site: 'soft', hybrid: 'soft', remote: 'soft' },
     adjustmentKinds: { bonus: 'act', deduction: 'warn' },
     stages: { applied: 'soft', interview: 'piece', offer: 'piece', hired: 'act', rejected: 'soft' },
-    monthStatuses: { open: 'warn', closed: 'act' },
+    monthStatuses: { open: 'warn', closed: 'piece', paid: 'act' },
     dayStatuses: {
         present: 'act', absent: 'danger', incomplete: 'warn', leave: 'piece', holiday: 'soft', rest: 'soft', working: 'act', upcoming: 'soft', not_employed: 'soft',
     },

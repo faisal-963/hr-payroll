@@ -3,9 +3,9 @@
 namespace App\Services\Attendance;
 
 use App\Enums\DayStatus;
-use App\Enums\LeaveType;
 use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
+use App\Enums\WorkMode;
 use App\Models\Employee;
 use App\Models\Punch;
 use App\Models\Shift;
@@ -96,15 +96,23 @@ class AttendanceService
                 default => null,
             };
 
-            $judge = fn (array $minutes) => $this->calculator->calculate(
-                $shift->start(), $shift->end(), $shift->break_minutes, $shift->grace_minutes, $minutes,
-                $today->where('kind', RequestKind::Permission)->map(fn (StaffRequest $r) => $this->permission($r, $shift))->values()->all(),
-                (int) $today->where('kind', RequestKind::Overtime)->sum('minutes'),
-                $off,
-            );
+            $rules = $shift->rules();
+            $times = fn (Collection $permissions) => $permissions->map(fn (StaffRequest $r) => $this->permission($r, $shift))->values()->all();
+            $permissions = $times($today->where('kind', RequestKind::Permission));
+            $unpaid = $times($today->where('kind', RequestKind::Permission)->where('is_paid', false));
+            $overtime = (int) $today->where('kind', RequestKind::Overtime)->sum('minutes');
+            $judge = fn (array $minutes) => $this->calculator->calculate($rules, $minutes, $permissions, $unpaid, $overtime, $off);
 
-            if ($off !== null || $midnight->setTime(0, $shift->end())->isBefore($now)) {
+            $away = $employee->work_mode === WorkMode::Remote || ($employee->work_mode === WorkMode::Hybrid && $minutes === []);
+            // In a flexible shift somebody can still come late in the day.
+            $over = $midnight->setTime(0, $shift->is_flexible ? $latest : $shift->end())->isBefore($now);
+
+            if ($away && $over) {
+                $result = $this->calculator->trusted($rules, $unpaid, $overtime, $off);
+            } elseif ($off !== null || $over) {
                 $result = $judge($minutes);
+            } elseif ($away && $midnight->setTime(0, $shift->start())->isBefore($now)) {
+                $result = new DayResult(DayStatus::Working);
             } elseif ($minutes === []) {
                 $result = new DayResult(DayStatus::Upcoming); // nobody is absent at nine in the morning
             } else {

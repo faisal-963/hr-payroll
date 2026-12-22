@@ -32,6 +32,53 @@ class StaffRequestTest extends HrTestCase
     }
 
     #[Test]
+    public function a_missing_fingerprint_is_added_once_it_is_approved(): void
+    {
+        $this->punch($this->worker, '2026-03-16 09:00');
+        $data = ['kind' => 'punch', 'starts_on' => '2026-03-16', 'from_time' => '17:00'];
+
+        $this->as($this->worker)->postJson('/api/requests', ['from_time' => '09:00'] + $data)->assertUnprocessable(); // already there
+        $this->postJson('/api/requests', ['starts_on' => '2026-03-18'] + $data)->assertUnprocessable(); // this evening
+        $id = $this->postJson('/api/requests', $data)->assertCreated()->json('data.id');
+        $this->assertSame('incomplete', $this->dayOf($this->worker, '2026-03-16')['status']);
+
+        $this->as($this->manager)->postJson("/api/requests/{$id}/approve")->assertOk();
+        $this->assertSame(['present', '17:00'], array_values(array_intersect_key($this->dayOf($this->worker, '2026-03-16'), array_flip(['status', 'out']))));
+
+        $this->as($this->hr)->postJson("/api/requests/{$id}/cancel")->assertOk();
+        $this->assertSame('incomplete', $this->dayOf($this->worker, '2026-03-16')['status']);
+    }
+
+    #[Test]
+    public function an_unpaid_permission_is_taken_off_the_salary(): void
+    {
+        $this->punch($this->worker, '2026-03-16 11:00', '2026-03-16 17:00');
+        $this->approved($this->worker, ['kind' => 'permission', 'starts_on' => '2026-03-16', 'from_time' => '09:00', 'to_time' => '11:00', 'is_paid' => false]);
+
+        $day = $this->dayOf($this->worker, '2026-03-16');
+        $this->assertSame([0, 0, 120], [$day['late'], $day['charged'], $day['unpaid']]);
+        $payslip = collect($this->getJson('/api/payrolls/2026-03')->json('data.payslips'))->firstWhere('employee_id', $this->worker->id);
+        $this->assertSame('-7.50', collect($payslip['lines'])->firstWhere('code', 'unpaid_permission')['amount']);
+    }
+
+    #[Test]
+    public function reports_show_leave_and_advances(): void
+    {
+        $this->approved($this->worker, $this->leave('2026-03-22', '2026-03-24'));
+        $this->approved($this->worker, ['kind' => 'advance', 'amount' => '300', 'instalments' => 3, 'first_month' => '2026-03']);
+
+        $rows = collect($this->as($this->hr)->getJson('/api/reports/leave?year=2026')->assertOk()->assertJsonCount(4, 'data')->json('data'))->keyBy('employee.id');
+        $this->assertSame([21, 3, 0, 18], array_values(array_intersect_key($rows[$this->worker->id], array_flip(['entitled', 'used', 'pending', 'left']))));
+        $this->getJson('/api/reports/advances?month=2026-04')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.total', '300.00')->assertJsonPath('data.0.before', '100.00')->assertJsonPath('data.0.due', '100.00')->assertJsonPath('meta.totals.left', '100.00');
+        $this->getJson('/api/reports/advances?month=2026-06')->assertJsonCount(0, 'data');
+
+        $this->as($this->manager)->getJson('/api/reports/leave')->assertJsonCount(3, 'data');
+        $this->as($this->stranger)->getJson('/api/reports/leave')->assertJsonCount(1, 'data');
+        $this->getJson('/api/reports/advances')->assertForbidden();
+    }
+
+    #[Test]
     public function hr_does_not_decide_on_their_own_request(): void
     {
         $this->hr->employee()->save($this->person('950', attributes: ['user_id' => null]));
@@ -74,7 +121,7 @@ class StaffRequestTest extends HrTestCase
         $this->getJson("/api/employees/{$this->worker->id}")->assertJsonPath('meta.balance.left', 17);
 
         // So does a shift with fewer working days.
-        $shift = $this->worker->shift->only(['name', 'starts_at', 'ends_at', 'break_minutes', 'grace_minutes']);
+        $shift = $this->worker->shift->only(['name', 'starts_at', 'ends_at', 'break_minutes', 'grace_minutes', 'is_flexible']);
         $this->putJson("/api/shifts/{$this->worker->shift_id}", ['work_days' => [0, 1]] + $shift)->assertOk();
         $this->assertSame(2, StaffRequest::first()->days);
     }
@@ -115,10 +162,10 @@ class StaffRequestTest extends HrTestCase
         $this->punch($this->worker, '2026-03-16 10:20', '2026-03-16 17:00');
         $this->assertSame(80, $this->dayOf($this->worker, '2026-03-16')['late']);
 
-        $this->approved($this->worker, ['kind' => 'permission', 'starts_on' => '2026-03-16', 'from_time' => '09:00', 'to_time' => '10:15']);
+        $this->approved($this->worker, ['kind' => 'permission', 'starts_on' => '2026-03-16', 'from_time' => '09:00', 'to_time' => '10:15', 'is_paid' => true]);
 
         $this->assertSame(0, $this->dayOf($this->worker, '2026-03-16')['late']); // five minutes are left, within the grace time
-        $this->as($this->worker)->postJson('/api/requests', ['kind' => 'permission', 'starts_on' => '2026-03-16', 'from_time' => '09:00', 'to_time' => '17:00'])
+        $this->as($this->worker)->postJson('/api/requests', ['kind' => 'permission', 'starts_on' => '2026-03-16', 'from_time' => '09:00', 'to_time' => '17:00', 'is_paid' => true])
             ->assertUnprocessable()->assertJsonValidationErrorFor('to_time');
     }
 

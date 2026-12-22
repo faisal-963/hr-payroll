@@ -29,6 +29,7 @@ class EmployeeResource extends JsonResource
             'department' => ['id' => $this->position->department->id, 'name' => $this->position->department->name],
             'manager' => self::ref($this->manager),
             'shift' => ['id' => $this->shift->id, 'name' => $this->shift->name],
+            'work_mode' => $this->work_mode->value,
             'hired_on' => $this->hired_on->toDateString(),
             'left_on' => $this->left_on?->toDateString(),
             'is_current' => $this->employedOn(now()->toDateString()),
@@ -38,6 +39,8 @@ class EmployeeResource extends JsonResource
                 'account' => $this->whenLoaded('user', fn () => $this->user?->only(['email', 'role', 'is_active'])),
             ]),
             $this->mergeWhen($private, fn () => [
+                'bank_name' => $this->bank_name,
+                'bank_account' => $this->bank_account,
                 'salary' => $this->whenLoaded('salaries', fn () => self::salary($this->salaryIn(Month::current()))),
                 'salaries' => $this->whenLoaded('salaries', fn () => $this->salaries->reverse()->values()->map(self::salary(...))),
                 'documents' => $this->whenLoaded('documents', fn () => $this->documents->sortBy('expires_on')->values()->map(self::document(...))),
@@ -65,9 +68,10 @@ class EmployeeResource extends JsonResource
     {
         return [
             'id' => $document->id,
-            'type' => $document->type->value,
+            'type' => ['id' => $document->type->id, 'name' => $document->type->name],
             'number' => $document->number,
             'expires_on' => $document->expires_on?->toDateString(),
+            'file_name' => $document->file_name,
             'days_left' => $document->expires_on ? (int) today()->diffInDays($document->expires_on) : null,
         ];
     }

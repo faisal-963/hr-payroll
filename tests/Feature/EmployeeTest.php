@@ -8,6 +8,8 @@ use App\Models\Employee;
 use App\Models\Position;
 use App\Models\User;
 use App\Models\Vacancy;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Test;
 
 /** People, their salaries and accounts, the structure they are in, and how they got here. */
@@ -17,7 +19,7 @@ class EmployeeTest extends HrTestCase
     {
         return $changes + [
             'code' => '77', 'name' => 'Lina Haddad', 'position_id' => $this->worker->position_id, 'shift_id' => $this->worker->shift_id,
-            'manager_id' => $this->manager->id, 'hired_on' => '2026-03-01', 'annual_leave_days' => 21, 'basic' => '800.50', 'allowances' => '50',
+            'manager_id' => $this->manager->id, 'hired_on' => '2026-03-01', 'work_mode' => 'on_site', 'annual_leave_days' => 21, 'basic' => '800.50', 'allowances' => '50',
         ];
     }
 
@@ -98,11 +100,81 @@ class EmployeeTest extends HrTestCase
     #[Test]
     public function documents_belong_to_an_employee(): void
     {
-        $id = $this->as($this->hr)->postJson("/api/employees/{$this->worker->id}/documents", ['type' => 'passport', 'number' => 'N 1', 'expires_on' => '2027-01-01'])
-            ->assertCreated()->json('data.id');
-        $this->putJson("/api/documents/{$id}", ['type' => 'identity'])->assertOk()->assertJsonPath('data.type', 'identity');
-        $this->postJson("/api/employees/{$this->worker->id}/documents", ['type' => 'tattoo'])->assertUnprocessable();
+        Storage::fake();
+        [$passport, $contract] = [$this->documentType(), $this->documentType('Contract')];
+        $url = "/api/employees/{$this->worker->id}/documents";
+        $scan = fn (string $name) => UploadedFile::fake()->create($name, 20, 'application/pdf');
+
+        $id = $this->as($this->hr)->postJson($url, ['document_type_id' => $passport, 'number' => 'N 1', 'expires_on' => '2027-01-01', 'file' => $scan('passport.pdf')])
+            ->assertCreated()->assertJsonPath('data.file_name', 'passport.pdf')->json('data.id');
+        $this->postJson($url, ['document_type_id' => 99])->assertUnprocessable();
+        $this->postJson($url, ['document_type_id' => $passport, 'file' => UploadedFile::fake()->create('page.html', 1, 'text/html')])->assertUnprocessable();
+
+        // The scan is for HR and the person, not even for their manager.
+        $this->as($this->worker)->get("/api/documents/{$id}/file")->assertOk()->assertDownload('passport.pdf');
+        $this->as($this->manager)->get("/api/documents/{$id}/file")->assertNotFound();
+
+        // Without a new file the old one stays; with one it is replaced, and nothing is left behind.
+        $this->as($this->hr)->postJson("/api/documents/{$id}", ['document_type_id' => $contract])->assertOk()->assertJsonPath('data.type.name', 'Contract')->assertJsonPath('data.file_name', 'passport.pdf');
+        $this->postJson("/api/documents/{$id}", ['document_type_id' => $contract, 'file' => $scan('contract.pdf')])->assertOk();
+        $this->assertCount(1, Storage::allFiles());
+        $this->deleteJson("/api/document-types/{$contract}")->assertConflict();
         $this->deleteJson("/api/documents/{$id}")->assertNoContent();
+        $this->assertCount(0, Storage::allFiles());
+        $this->deleteJson("/api/document-types/{$contract}")->assertNoContent();
+    }
+
+    #[Test]
+    public function the_checklist_shows_who_still_has_to_hand_in_what(): void
+    {
+        [$contract, $identity] = [$this->documentType('Contract', true), $this->documentType('Identity card', true)];
+        $this->documentType(); // not required
+        $this->worker->documents()->createMany([['document_type_id' => $contract], ['document_type_id' => $identity, 'expires_on' => '2026-03-17']]); // expired yesterday
+        $this->helper->documents()->createMany([['document_type_id' => $contract], ['document_type_id' => $identity, 'expires_on' => '2026-03-18']]);
+
+        $rows = collect($this->as($this->hr)->getJson('/api/documents/checklist')->assertOk()->assertJsonCount(4, 'data')->json('data'))->keyBy('employee.id');
+        $this->assertSame([['Contract'], ['Identity card']], [$rows[$this->worker->id]['received'], $rows[$this->worker->id]['missing']]);
+        $this->assertSame([], $rows[$this->helper->id]['missing']);
+        $this->assertCount(2, $rows[$this->manager->id]['missing']);
+    }
+
+    #[Test]
+    public function policies_are_written_by_hr_and_read_by_everybody(): void
+    {
+        $this->as($this->worker)->postJson('/api/policies', ['title' => 'x', 'body' => 'y'])->assertForbidden();
+        $id = $this->as($this->hr)->postJson('/api/policies', ['title' => 'Leave', 'body' => 'Three days ahead.'])->assertCreated()->json('data.id');
+        $this->putJson("/api/policies/{$id}", ['title' => 'Leave', 'body' => 'Four days ahead.'])->assertOk();
+
+        $this->as($this->worker)->getJson('/api/policies')->assertOk()->assertJsonPath('data.0.body', 'Four days ahead.');
+        $this->as($this->hr)->deleteJson("/api/policies/{$id}")->assertNoContent();
+    }
+
+    #[Test]
+    public function anybody_can_apply_for_an_open_vacancy(): void
+    {
+        Storage::fake();
+        $open = Vacancy::create(['position_id' => $this->worker->position_id, 'openings' => 1, 'description' => 'Two years']);
+        $closed = Vacancy::create(['position_id' => $this->worker->position_id, 'openings' => 1, 'is_open' => false]);
+
+        $this->getJson('/api/careers')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'Technician');
+        $this->postJson("/api/careers/{$open->id}", ['name' => 'Rami'])->assertUnprocessable()->assertJsonValidationErrorFor('phone');
+        $this->postJson("/api/careers/{$closed->id}", ['name' => 'Rami', 'phone' => '1'])->assertNotFound();
+        $this->postJson("/api/careers/{$open->id}", ['name' => 'Robot', 'phone' => '1', 'website' => 'spam.example'])->assertCreated();
+        $this->post("/api/careers/{$open->id}", [
+            'name' => 'Rami Said', 'phone' => '0900', 'expected_salary' => '750', 'stage' => 'offer', 'notes' => 'Hire me',
+            'experience' => [['title' => 'Carpenter', 'company' => 'Al-Noor', 'from' => 2020, 'to' => null]], 'cv' => UploadedFile::fake()->create('cv.pdf', 30, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        // Six in a minute are too many.
+        $this->postJson("/api/careers/{$open->id}", [])->assertUnprocessable();
+        $this->postJson("/api/careers/{$open->id}", [])->assertTooManyRequests();
+
+        $rami = Candidate::sole(); // the robot was not saved
+        $this->assertSame(['applied', null, 75000, 'Carpenter'], [$rami->stage->value, $rami->notes, $rami->expected_salary, $rami->experience[0]['title']]);
+        $this->getJson("/api/candidates/{$rami->id}/cv")->assertUnauthorized();
+        $this->as($this->hr)->get("/api/candidates/{$rami->id}/cv")->assertOk()->assertDownload('cv.pdf');
+        $this->deleteJson("/api/candidates/{$rami->id}")->assertNoContent();
+        $this->assertCount(0, Storage::allFiles());
     }
 
     #[Test]

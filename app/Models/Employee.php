@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\Day;
+use App\Enums\WorkMode;
 use Database\Factories\EmployeeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,19 +13,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'code', 'name', 'email', 'phone', 'position_id', 'manager_id', 'shift_id', 'user_id', 'hired_on', 'left_on',
-    'annual_leave_days', 'notes',
+    'code', 'name', 'email', 'phone', 'position_id', 'manager_id', 'shift_id', 'user_id', 'work_mode', 'hired_on', 'left_on',
+    'annual_leave_days', 'bank_name', 'bank_account', 'notes',
 ])]
 class Employee extends Model
 {
     /** @use HasFactory<EmployeeFactory> */
     use HasFactory;
 
-    protected $attributes = ['annual_leave_days' => 21];
+    protected $attributes = ['annual_leave_days' => 21, 'work_mode' => 'on_site'];
 
     protected function casts(): array
     {
         return [
+            'work_mode' => WorkMode::class,
             'hired_on' => Day::class,
             'left_on' => Day::class,
         ];

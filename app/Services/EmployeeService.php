@@ -11,6 +11,7 @@ use App\Services\Payroll\PayrollLock;
 use App\Services\Requests\RequestService;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class EmployeeService
@@ -112,6 +113,7 @@ class EmployeeService
             Candidate::where('employee_id', $employee->id)->update(['employee_id' => null, 'stage' => 'offer']);
             $user = $employee->user;
             $employee->delete();
+            Storage::deleteDirectory("documents/{$employee->id}");
             $user?->tokens()->delete();
             $user?->update(['is_active' => false]);
         });

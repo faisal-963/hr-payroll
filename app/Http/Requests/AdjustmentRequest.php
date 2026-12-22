@@ -15,7 +15,9 @@ class AdjustmentRequest extends FormRequest
             'employee_id' => ['required', 'integer', 'exists:employees,id'],
             'month' => ['required', 'regex:'.Month::PATTERN],
             'kind' => ['required', Rule::enum(AdjustmentKind::class)],
-            'amount' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999'],
+            // Money, or working time that is priced by the salary: exactly one of them.
+            'amount' => ['nullable', 'required_without:minutes', 'prohibits:minutes', 'decimal:0,2', 'gt:0', 'max:9999999'],
+            'minutes' => ['nullable', 'integer', 'between:1,14400'],
             'reason' => ['required', 'string', 'max:255'],
         ];
     }

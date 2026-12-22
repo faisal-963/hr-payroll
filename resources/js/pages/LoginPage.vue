@@ -89,6 +89,7 @@ onMounted(() => emailInput.value.focus());
                         <span class="block text-sm text-soft">{{ t(`login.notes.${account}`) }}</span>
                     </button>
                 </div>
+                <p class="mt-6"><RouterLink to="/careers" class="link">{{ t('careers.link') }}</RouterLink></p>
             </form>
         </section>
     </main>

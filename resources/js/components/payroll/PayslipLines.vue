@@ -27,7 +27,7 @@ function quantity({ unit, quantity: amount }) {
                 <li v-for="(line, i) in side.lines" :key="i" class="flex items-baseline justify-between gap-3 border-b border-line py-1.5">
                     <span>
                         {{ t(`payslip.lines.${line.code}`) }}
-                        <span class="block text-sm text-soft"><bdi>{{ line.note ?? quantity(line) }}</bdi></span>
+                        <span class="block text-sm text-soft"><bdi>{{ [line.note, quantity(line)].filter(Boolean).join(' · ') }}</bdi></span>
                     </span>
                     <span class="tabular-nums">{{ money(Math.abs(line.amount)) }}</span>
                 </li>

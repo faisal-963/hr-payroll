@@ -103,7 +103,7 @@ class PayrollTest extends HrTestCase
         $this->post('/api/punch-imports/preview', ['file' => $file])->assertJsonPath('data.closed', 1)->assertJsonPath('data.added', 1);
 
         // A changed shift counts from now on. Closed payslips are stored, so they do not notice.
-        $this->putJson("/api/shifts/{$this->worker->shift_id}", ['name' => 'Morning', 'starts_at' => '08:00', 'ends_at' => '16:00', 'break_minutes' => 0, 'grace_minutes' => 0, 'work_days' => [0, 1]])->assertOk();
+        $this->putJson("/api/shifts/{$this->worker->shift_id}", ['name' => 'Morning', 'starts_at' => '08:00', 'ends_at' => '16:00', 'break_minutes' => 0, 'grace_minutes' => 0, 'work_days' => [0, 1], 'is_flexible' => false])->assertOk();
         $this->assertSame(90500, Payslip::where('employee_id', $id)->value('net'));
     }
 
@@ -144,12 +144,37 @@ class PayrollTest extends HrTestCase
     }
 
     #[Test]
+    public function a_closed_month_can_be_marked_as_paid(): void
+    {
+        $this->as($this->hr)->putJson('/api/payrolls/2026-02/paid', ['paid_on' => '2026-03-02'])->assertNotFound(); // still open
+        $this->postJson('/api/payrolls/2026-02/close')->assertOk()->assertJsonPath('data.status', 'closed');
+
+        $this->putJson('/api/payrolls/2026-02/paid', ['paid_on' => '2026-03-19'])->assertUnprocessable(); // tomorrow
+        $this->putJson('/api/payrolls/2026-02/paid', ['paid_on' => '2026-03-02'])->assertOk()->assertJsonPath('data.status', 'paid')->assertJsonPath('data.can_reopen', false);
+        $this->postJson('/api/payrolls/2026-02/reopen')->assertConflict();
+        $this->putJson('/api/payrolls/2026-02/paid', ['paid_on' => null])->assertOk()->assertJsonPath('data.status', 'closed');
+        $this->postJson('/api/payrolls/2026-02/reopen')->assertOk();
+    }
+
+    #[Test]
+    public function working_time_as_a_bonus_is_priced_by_the_salary(): void
+    {
+        $data = ['employee_id' => $this->worker->id, 'month' => '2026-02', 'kind' => 'bonus', 'reason' => 'Stocktaking'];
+        $this->as($this->hr)->postJson('/api/adjustments', $data)->assertUnprocessable();
+        $this->postJson('/api/adjustments', $data + ['amount' => '5', 'minutes' => 60])->assertUnprocessable();
+        $this->postJson('/api/adjustments', $data + ['minutes' => 240])->assertCreated()->assertJsonPath('data.amount', null);
+
+        $payslip = collect($this->getJson('/api/payrolls/2026-02')->json('data.payslips'))->firstWhere('employee_id', $this->worker->id);
+        $this->assertSame('15.00', collect($payslip['lines'])->firstWhere('code', 'bonus')['amount']); // half a day of 30.00
+    }
+
+    #[Test]
     public function the_export_is_safe_to_open_in_excel(): void
     {
-        $this->worker->update(['name' => '=1+1']);
+        $this->worker->update(['name' => '=1+1', 'bank_name' => 'Demo Bank', 'bank_account' => '0012']);
         $csv = $this->as($this->hr)->get('/api/payrolls/2026-02/export')->assertOk()->assertDownload('payroll-2026-02.csv')->streamedContent();
 
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
-        $this->assertStringContainsString("11,'=1+1,Production,Technician,900.00,0.00,900.00", $csv);
+        $this->assertStringContainsString("11,'=1+1,Production,Technician,\"Demo Bank\",0012,900.00,0.00,900.00", $csv);
     }
 }

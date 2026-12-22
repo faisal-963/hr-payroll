@@ -18,7 +18,7 @@ class AttendanceSheet
     /** @var array<string, int> */
     private array $totals = [
         'employed_days' => 0, 'present' => 0, 'absent' => 0, 'incomplete' => 0, 'leave' => 0, 'unpaid_leave' => 0,
-        'late_minutes' => 0, 'early_minutes' => 0, 'extra_minutes' => 0, 'overtime_minutes' => 0, 'rest_overtime_minutes' => 0,
+        'late_minutes' => 0, 'early_minutes' => 0, 'charged_minutes' => 0, 'unpaid_minutes' => 0, 'extra_minutes' => 0, 'overtime_minutes' => 0, 'rest_overtime_minutes' => 0,
     ];
 
     /** @param Collection<int, Punch>|null $punches */
@@ -29,12 +29,14 @@ class AttendanceSheet
             'status' => $result->status->value,
             'leave_type' => $leave?->value,
             'holiday' => $holiday,
-            'shift' => $shift ? ['name' => $shift->name, 'starts_at' => $shift->starts_at, 'ends_at' => $shift->ends_at] : null,
+            'shift' => $shift ? ['name' => $shift->name, 'starts_at' => $shift->starts_at, 'ends_at' => $shift->ends_at, 'is_flexible' => $shift->is_flexible] : null,
             'in' => $result->in === null ? null : Clock::time($result->in),
             'out' => $result->out === null ? null : Clock::time($result->out),
             'worked' => $result->worked,
             'late' => $result->late,
             'early' => $result->early,
+            'charged' => $result->charged,
+            'unpaid' => $result->unpaid,
             'extra' => $result->extra,
             'overtime' => $result->overtime,
             'punches' => ($punches ?? collect())->map(fn (Punch $punch) => [
@@ -48,6 +50,8 @@ class AttendanceSheet
         $this->totals['employed_days'] += $status === DayStatus::NotEmployed ? 0 : 1;
         $this->totals['late_minutes'] += $result->late;
         $this->totals['early_minutes'] += $result->early;
+        $this->totals['charged_minutes'] += $result->charged;
+        $this->totals['unpaid_minutes'] += $result->unpaid;
         $this->totals['extra_minutes'] += $result->extra;
         $this->totals[in_array($status, [DayStatus::Rest, DayStatus::Holiday], true) ? 'rest_overtime_minutes' : 'overtime_minutes'] += $result->overtime;
 

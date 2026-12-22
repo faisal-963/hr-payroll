@@ -4,8 +4,8 @@ export default {
 
     nav: {
         home: 'Home', requests: 'Requests', me: 'My file', payslips: 'My payslips',
-        people: 'People', employees: 'Employees', structure: 'Structure', recruitment: 'Recruitment',
-        time: 'Time', attendance: 'Attendance', imports: 'Fingerprint files', schedule: 'Shifts and holidays',
+        people: 'People', employees: 'Employees', structure: 'Structure', recruitment: 'Recruitment', documents: 'Documents', policies: 'Company policies',
+        time: 'Time', attendance: 'Attendance', imports: 'Fingerprint files', schedule: 'Shifts and holidays', reports: 'Reports',
         pay: 'Pay', payroll: 'Payroll', adjustments: 'Adjustments', settings: 'Settings', signOut: 'Sign out',
     },
     titles: { login: 'Sign in', employee: 'Employee', vacancy: 'Vacancy', forbidden: 'No access' },
@@ -13,13 +13,13 @@ export default {
 
     // Labels for the codes of the API; their order and colours are in labels.js.
     roles: { hr: 'HR', manager: 'Manager', employee: 'Employee' },
-    requestKinds: { leave: 'Leave', permission: 'Permission', overtime: 'Overtime', advance: 'Advance' },
+    requestKinds: { leave: 'Leave', permission: 'Permission', overtime: 'Overtime', advance: 'Advance', punch: 'Missing fingerprint' },
     requestStatuses: { pending: 'Waiting', approved: 'Approved', rejected: 'Rejected', cancelled: 'Cancelled' },
     leaveTypes: { annual: 'Annual', sick: 'Sick', special: 'Special', unpaid: 'Unpaid' },
-    documentTypes: { contract: 'Contract', identity: 'Identity card', passport: 'Passport', residency: 'Residence permit', health_card: 'Health card', license: 'Driving licence', other: 'Other' },
+    workModes: { on_site: 'At the workplace', hybrid: 'Hybrid', remote: 'Remote' },
     adjustmentKinds: { bonus: 'Bonus', deduction: 'Deduction' },
     stages: { applied: 'Applied', interview: 'Interview', offer: 'Offer', hired: 'Hired', rejected: 'Rejected' },
-    monthStatuses: { open: 'Open', closed: 'Closed' },
+    monthStatuses: { open: 'Open', closed: 'Closed', paid: 'Paid' },
     dayStatuses: {
         present: 'Present', absent: 'Absent', incomplete: 'One fingerprint', leave: 'Leave', holiday: 'Holiday', rest: 'Day off', working: 'At work', upcoming: 'Not started', not_employed: 'Not employed',
     },
@@ -38,7 +38,7 @@ export default {
         code: 'Number', position: 'Position', department: 'Department', manager: 'Manager', shift: 'Shift', employee: 'Employee', title: 'Job title', description: 'Description',
         hiredOn: 'Start date', leftOn: 'Last working day', annualLeave: 'Annual leave (days)', basic: 'Basic salary', allowances: 'Allowances', expiresOn: 'Expires on',
         day: 'Day', date: 'Date', month: 'Month', time: 'Date and time', from: 'From', to: 'To', duration: 'How long', firstDay: 'First day', lastDay: 'Last day', firstMonth: 'First month', instalments: 'Instalments', leaveType: 'Type of leave',
-        source: 'Source', interview: 'Interview', expectedSalary: 'Expected salary', file: 'File',
+        source: 'Source', interview: 'Interview', expectedSalary: 'Expected salary', file: 'File', workMode: 'Works from', bankName: 'Bank', bankAccount: 'Account number',
     },
     pager: { range: '{range} of {total}', previous: 'Previous', next: 'Next', label: 'Pages' },
 
@@ -82,6 +82,7 @@ export default {
         created: '{name} was added.', updated: '{name} was saved.', deleted: '{name} was deleted.', deleteTitle: 'Delete employee',
         deleteText: 'Delete {name}? This is only for somebody entered by mistake. Whoever leaves gets a last working day instead.',
         codeHint: 'The same as on the fingerprint device', leftHint: 'After this day the account is closed', noManager: 'Nobody', notHere: 'Former employee', owed: 'Advance still owed',
+        workHints: { on_site: 'A day without a fingerprint is an absence', hybrid: 'Days without a fingerprint count as worked at home', remote: 'Needs no fingerprint' },
         tabs: { info: 'Information', attendance: 'Attendance', requests: 'Requests' },
     },
     balance: { title: 'Annual leave {year}', of: '{left} of {all} days left', detail: 'Entitled {entitled} · used {used} · waiting {pending}' },
@@ -92,6 +93,25 @@ export default {
     documents: {
         title: 'Documents', new: 'New document', edit: 'Edit document', empty: 'No documents yet.', saved: 'The document was saved.', expired: 'Expired', today: 'Expires today',
         left: { one: '{n} day left', other: '{n} days left' }, deleteTitle: 'Delete document', deleteText: 'Delete “{type}”?',
+        subtitle: 'Which papers are required, and who still has to bring them.', tabs: { checklist: 'Missing papers', types: 'Types of documents' },
+        missing: 'Still missing:', scan: 'Scan', formats: 'PDF or photo, up to 5 MB', replace: 'Replaces {file}', download: 'Download',
+        onlyMissing: 'Only people with missing papers', complete: 'All required papers are here.', missingTitle: 'Missing', received: 'Received', progress: 'Complete',
+        newType: 'New type', editType: 'Edit type', noTypes: 'No types yet.', required: 'Required', notRequired: 'Not required', requiredLabel: 'Everybody has to hand this in',
+    },
+    policies: {
+        subtitle: 'The rules that apply to everybody.', new: 'New policy', edit: 'Edit policy', empty: 'No policies yet.', saved: 'The policy was saved.', updated: 'Last change: {date}',
+        name: 'Title', body: 'Text', deleteText: 'Delete “{title}”?',
+    },
+    reports: {
+        subtitle: 'Leave and advances of everybody on one page.', tabs: { leave: 'Leave balances', advances: 'Advances' }, nobody: 'Nobody worked here in this year.', noAdvances: 'No advance is paid back in this month.',
+        entitled: 'Entitled', used: 'Used', pending: 'Waiting', left: 'Left',
+        total: 'Total advances', before: 'Paid back before', due: 'This month', dueIn: 'Due in {month}', after: 'Still to come',
+    },
+    careers: {
+        title: 'Open vacancies', subtitle: 'Choose a vacancy and apply in a few minutes, without an account.', empty: 'There are no open vacancies at the moment.', link: 'Looking for a job? See the open vacancies',
+        apply: 'Apply', back: 'All vacancies', send: 'Send application', thanks: 'Thank you, your application has arrived.', next: 'We will contact you by phone or email.',
+        you: 'About you', city: 'City', availableFrom: 'Available from', experience: 'Experience', education: 'Education', add: 'Add another', company: 'Company', fromYear: 'From (year)', toYear: 'To (year)', now: 'now',
+        degree: 'Degree', school: 'School or university', year: 'Year', message: 'Why this job?', cv: 'CV', cvHint: 'PDF, up to 5 MB',
     },
     account: {
         title: 'Account', create: 'Create account', none: 'No account yet. With one, this person can send requests and see their payslips.', active: 'Active', inactive: 'Closed',
@@ -100,12 +120,13 @@ export default {
     },
 
     requests: {
-        new: 'New request', newKind: { leave: 'Request leave', permission: 'Request a permission', overtime: 'Request overtime', advance: 'Request an advance' },
-        subtitle: 'Leave, permissions, overtime and advances.', tabs: { awaiting: 'Waiting for you', mine: 'Mine', all: 'All' }, allKinds: 'All types', allStatuses: 'All statuses',
+        new: 'New request', newKind: { leave: 'Request leave', permission: 'Request a permission', overtime: 'Request overtime', advance: 'Request an advance', punch: 'Report a missing fingerprint' },
+        subtitle: 'Leave, permissions, overtime, advances and missing fingerprints.', tabs: { awaiting: 'Waiting for you', mine: 'Mine', all: 'All' }, allKinds: 'All types', allStatuses: 'All statuses',
         details: 'Details', send: 'Send', sent: 'The request was sent.', approve: 'Approve', reject: 'Reject', cancel: 'Cancel request',
         approved: 'Approved for {name}.', rejected: 'Rejected for {name}.', cancelled: 'Cancelled for {name}.', rejectTitle: 'Reject request', cancelTitle: 'Cancel request',
         balanceHint: '{days} left in {year}. Days off and holidays do not count.', owedHint: 'Still owed: {amount}', overtimeHint: 'What is paid is the time approved and really worked.',
         instalments: { one: '{n} instalment', other: '{n} instalments' }, fromMonth: 'from {month}', schedule: 'Instalments', paid: 'paid back', open: 'open',
+        pay: 'Pay', paidTime: 'Paid', unpaidTime: 'Unpaid: taken off the salary', unpaid: 'unpaid', punchTime: 'Time of the fingerprint', punchHint: 'It is added to the attendance once the request is approved.',
     },
 
     attendance: {
@@ -113,6 +134,7 @@ export default {
         present: 'Days worked', absent: 'Absent', late: 'Late', early: 'Left early', lateEarly: 'Late or left early', overtime: 'Overtime', leave: 'Leave', in: 'In', out: 'Out',
         extra: '{time} stayed longer', notApproved: '{time}, not approved', closed: 'Payroll closed', nothingYet: 'Nothing in this month.',
         addPunch: 'Add fingerprint', punchHint: 'When the device missed it', punchAdded: 'The fingerprint was added.', punchRemoved: 'The fingerprint at {time} was removed.', removePunch: 'Remove {time}',
+        askPunch: 'Report fingerprint', cost: 'counts as {time}', short: '{time} short',
     },
 
     imports: {
@@ -131,7 +153,8 @@ export default {
     schedule: { subtitle: 'When people work, and when nobody does.', tabs: { shifts: 'Shifts', assignments: 'Temporary shifts', holidays: 'Holidays' } },
     shifts: {
         new: 'New shift', edit: 'Edit shift', saved: '{name} was saved.', hours: 'Hours', days: 'Working days', break: 'Break', grace: 'Grace time', breakMinutes: 'Break (minutes)', graceMinutes: 'Grace time (minutes)',
-        breakHint: 'Not paid', graceHint: 'Later than this counts as late', nextDay: 'Ends on the next day', deleteTitle: 'Delete shift', deleteText: 'Delete {name}?',
+        breakHint: 'Not paid', graceHint: 'Later than this counts as late', nextDay: 'Ends on the next day', flexible: 'Flexible hours', flexibleHint: 'Anybody may come and go when they like; only the total time counts',
+        steps: 'Steps for lateness', stepsHint: 'Minutes. Without steps, lateness costs exactly its own time.', step: 'over {after}: {minutes}', after: 'Later than', takesOff: 'takes off', addStep: 'Add step', deleteTitle: 'Delete shift', deleteText: 'Delete {name}?',
     },
     assignments: {
         new: 'Assign shift', empty: 'Everybody works their usual shift.', saved: 'The shift was assigned.', remove: 'Remove {name}',
@@ -150,7 +173,7 @@ export default {
     },
 
     recruitment: {
-        new: 'New vacancy', edit: 'Edit vacancy', subtitle: 'From the first application to the first working day.', empty: 'No vacancies yet.', saved: 'The vacancy was saved.',
+        page: 'Application page', new: 'New vacancy', edit: 'Edit vacancy', subtitle: 'From the first application to the first working day.', empty: 'No vacancies yet.', saved: 'The vacancy was saved.',
         candidates: 'Candidates', hired: 'Hired', since: 'Since', open: 'Open', closed: 'Closed', isOpen: 'Still looking for somebody', openings: 'How many people?', count: { one: '{n} opening', other: '{n} openings' },
         openCount: { one: '{n} open vacancy', other: '{n} open vacancies' }, deleteText: 'Delete this vacancy?',
         newCandidate: 'New candidate', editCandidate: 'Edit candidate', candidateSaved: '{name} was saved.', deleteCandidate: 'Delete {name}?', move: 'Stage of {name}',
@@ -164,16 +187,17 @@ export default {
         toFix: { one: '{n} day to correct', other: '{n} days to correct' },
         close: 'Close month', closeTitle: 'Close {month}', closeQuestion: 'Employees will see their payslips, and nothing in this month can change after that.', closed: 'The month was closed.',
         reopen: 'Reopen', reopenTitle: 'Reopen {month}', reopenText: 'The payslips of this month are withdrawn and calculated again.',
+        markPaid: 'Mark as paid', notPaid: 'Not paid yet', paidOn: 'Paid on', paidHint: 'A paid month cannot be reopened', paidText: 'Paid on {date}.', paidSaved: 'The month was marked as paid.', paidRemoved: 'The month is no longer marked as paid.',
     },
     payslip: {
         subtitle: 'One for each closed month.', earnings: 'Earnings', deductions: 'Deductions', total: 'Total', net: 'Net pay', nothing: 'None', empty: 'No payslips yet. The first one comes when a month is closed.', download: 'Download PDF',
         lines: {
             basic: 'Basic salary', allowances: 'Allowances', overtime: 'Overtime', rest_overtime: 'Work on days off', bonus: 'Bonus', absence: 'Absence', unpaid_leave: 'Unpaid leave',
-            lateness: 'Lateness and leaving early', deduction: 'Deduction', insurance: 'Insurance', advance: 'Advance instalment',
+            lateness: 'Lateness and leaving early', unpaid_permission: 'Unpaid permission', deduction: 'Deduction', insurance: 'Insurance', advance: 'Advance instalment',
         },
     },
     adjustments: {
-        new: 'New bonus or deduction', edit: 'Edit', subtitle: 'What is added to or taken off the salary by hand.', empty: 'None in this month.', saved: 'Saved for {name}.', reasonHint: 'Shown on the payslip', deleteText: 'Delete “{reason}” for {name}?',
+        new: 'New bonus or deduction', edit: 'Edit', subtitle: 'What is added to or taken off the salary by hand.', empty: 'None in this month.', saved: 'Saved for {name}.', reasonHint: 'Shown on the payslip', by: 'Counted as', byAmount: 'An amount', byTime: 'Working hours', hours: 'Hours', hoursHint: 'Priced by the salary of that month', deleteText: 'Delete “{reason}” for {name}?',
     },
 
     settings: {

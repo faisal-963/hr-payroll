@@ -4,11 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AccountRequest;
-use App\Http\Requests\DocumentRequest;
 use App\Http\Requests\EmployeeRequest;
 use App\Http\Requests\SalaryRequest;
 use App\Http\Resources\EmployeeResource;
-use App\Models\Document;
 use App\Models\Employee;
 use App\Models\Salary;
 use App\Services\EmployeeService;
@@ -22,7 +20,7 @@ use Illuminate\Http\Response;
 
 class EmployeeController extends Controller
 {
-    private const DETAILS = ['position.department', 'manager', 'shift', 'salaries', 'documents', 'user'];
+    private const DETAILS = ['position.department', 'manager', 'shift', 'salaries', 'documents.type', 'user'];
 
     public function __construct(private EmployeeService $employees) {}
 
@@ -102,24 +100,5 @@ class EmployeeController extends Controller
         $user = $this->employees->saveAccount($employee, $request->validated());
 
         return response()->json(['data' => $user->only(['email', 'role', 'is_active'])]);
-    }
-
-    public function storeDocument(DocumentRequest $request, Employee $employee): JsonResponse
-    {
-        return response()->json(['data' => EmployeeResource::document($employee->documents()->create($request->validated()))], 201);
-    }
-
-    public function updateDocument(DocumentRequest $request, Document $document): JsonResponse
-    {
-        $document->update($request->validated());
-
-        return response()->json(['data' => EmployeeResource::document($document)]);
-    }
-
-    public function destroyDocument(Document $document): Response
-    {
-        $document->delete();
-
-        return response()->noContent();
     }
 }

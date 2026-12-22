@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Payslip;
 use App\Models\User;
+use App\Models\Vacancy;
 use App\Support\Bidi;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -29,24 +31,32 @@ class LocalizationTest extends HrTestCase
     {
         $this->as($this->hr)->arabic();
         $wrong = fn (array $fields, mixed $value) => array_fill_keys($fields, $value);
+        $this->withoutMiddleware(ThrottleRequests::class);
         $id = $this->worker->id;
+        $vacancy = Vacancy::create(['position_id' => $this->worker->position_id, 'openings' => 1])->id;
         $forms = [
-            ['POST', '/api/employees', ['code', 'name', 'email', 'phone', 'position_id', 'manager_id', 'shift_id', 'hired_on', 'left_on', 'annual_leave_days', 'notes', 'basic', 'allowances']],
+            ['POST', '/api/employees', ['code', 'name', 'email', 'phone', 'position_id', 'manager_id', 'shift_id', 'work_mode', 'hired_on', 'left_on', 'annual_leave_days', 'bank_name', 'bank_account', 'notes', 'basic', 'allowances']],
             ['PUT', "/api/employees/{$id}/salary", ['from_month', 'basic', 'allowances']],
             ['PUT', "/api/employees/{$id}/account", ['email', 'password', 'role', 'is_active']],
-            ['POST', "/api/employees/{$id}/documents", ['type', 'number', 'expires_on']],
+            ['POST', "/api/employees/{$id}/documents", ['document_type_id', 'number', 'expires_on', 'file']],
+            ['POST', '/api/document-types', ['name', 'is_required']],
+            ['POST', '/api/policies', ['title', 'body']],
+            ['PUT', '/api/payrolls/2026-02/paid', ['paid_on']],
             ['POST', '/api/departments', ['name', 'parent_id']],
             ['POST', '/api/positions', ['department_id', 'title', 'headcount']],
-            ['POST', '/api/shifts', ['name', 'starts_at', 'ends_at', 'break_minutes', 'grace_minutes', 'work_days']],
+            ['POST', '/api/shifts', ['name', 'starts_at', 'ends_at', 'break_minutes', 'grace_minutes', 'work_days', 'is_flexible', 'late_steps']],
+            ['POST', '/api/shifts', [], ['late_steps' => [['after' => 'x', 'minutes' => -1], []]]],
             ['POST', '/api/shift-assignments', ['shift_id', 'employee_ids', 'starts_on', 'ends_on']],
-            ['POST', '/api/holidays', ['date', 'name']],
+            ['POST', '/api/holidays', ['date', 'last_date', 'name']],
             ['POST', '/api/punches', ['employee_id', 'punched_at']],
             ['POST', '/api/punch-imports', ['file', 'month_first']],
-            ['POST', '/api/adjustments', ['employee_id', 'month', 'kind', 'amount', 'reason']],
+            ['POST', '/api/adjustments', ['employee_id', 'month', 'kind', 'amount', 'minutes', 'reason']],
             ['POST', '/api/vacancies', ['position_id', 'openings', 'is_open', 'description']],
+            ['POST', "/api/careers/{$vacancy}", ['name', 'phone', 'email', 'city', 'expected_salary', 'available_from', 'message', 'education', 'experience', 'cv']],
+            ['POST', "/api/careers/{$vacancy}", [], ['education' => [['year' => 'x'], []], 'experience' => [['from' => 1, 'to' => 'x', 'company' => ['x']]]]],
             ['PUT', '/api/settings', ['company_name', 'currency', 'first_month', 'days_per_month', 'overtime_rate', 'rest_overtime_rate', 'insurance_percent', 'advance_limit', 'alert_days']],
             ['POST', '/api/requests', ['kind', 'reason']],
-            ...array_map(fn (string $kind) => ['POST', '/api/requests', ['leave_type', 'starts_on', 'ends_on', 'from_time', 'to_time', 'minutes', 'amount', 'instalments', 'first_month'], ['kind' => $kind]], ['leave', 'permission', 'overtime', 'advance']),
+            ...array_map(fn (string $kind) => ['POST', '/api/requests', ['leave_type', 'starts_on', 'ends_on', 'from_time', 'to_time', 'is_paid', 'minutes', 'amount', 'instalments', 'first_month'], ['kind' => $kind]], ['leave', 'permission', 'overtime', 'advance', 'punch']),
         ];
 
         foreach ($forms as $form) {
@@ -55,7 +65,7 @@ class LocalizationTest extends HrTestCase
                 foreach ($this->json($method, $url, ($form[3] ?? []) + $wrong($fields, $value))->json('errors') ?? [] as $field => $messages) {
                     foreach ($messages as $message) {
                         // Only formats, dates and file types may be written in Latin letters.
-                        $rest = str_replace(['Y-m-d\TH:i', 'Y-m-d', 'H:i', 'dat, txt, csv, xlsx', 'CSV', 'Excel (.xlsx)', 'now', '2026-03'], '', $message);
+                        $rest = str_replace(['Y-m-d\TH:i', 'Y-m-d', 'H:i', 'dat, txt, csv, xlsx', 'pdf, jpg, jpeg, png, webp', 'pdf', 'today', 'CSV', 'Excel (.xlsx)', 'now', '2026-03'], '', $message);
                         $this->assertDoesNotMatchRegularExpression('/[A-Za-z]/', $rest, "{$url} {$field}: {$message}");
                     }
                 }

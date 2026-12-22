@@ -91,7 +91,7 @@ const stateText = (person) => (person.state === 'late' ? t('home.lateBy', { time
                     <EmptyState v-if="!hr.documents.length" :title="t('home.noDocuments')" />
                     <ul v-else>
                         <li v-for="row in hr.documents" :key="row.id" class="row">
-                            <span><RouterLink :to="`/employees/${row.employee.id}`" class="link"><bdi>{{ row.employee.name }}</bdi></RouterLink> <span class="text-soft">{{ label('documentTypes', row.type) }}</span></span>
+                            <span><RouterLink :to="`/employees/${row.employee.id}`" class="link"><bdi>{{ row.employee.name }}</bdi></RouterLink> <span class="text-soft"><bdi>{{ row.type.name }}</bdi></span></span>
                             <ExpiryBadge :days="row.days_left" />
                         </li>
                     </ul>

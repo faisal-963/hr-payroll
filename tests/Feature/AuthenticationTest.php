@@ -21,10 +21,10 @@ class AuthenticationTest extends HrTestCase
     }
 
     #[Test]
-    public function every_route_except_login_needs_a_token(): void
+    public function every_route_except_login_and_careers_needs_a_token(): void
     {
         $routes = collect(Route::getRoutes()->getRoutes())
-            ->filter(fn (RoutingRoute $route) => str_starts_with($route->uri(), 'api/') && $route->uri() !== 'api/login');
+            ->filter(fn (RoutingRoute $route) => str_starts_with($route->uri(), 'api/') && ! in_array($route->uri(), ['api/login', 'api/careers', 'api/careers/{vacancy}'], true));
         $this->assertGreaterThan(60, $routes->count());
 
         foreach ($routes as $route) {

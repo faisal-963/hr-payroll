@@ -88,13 +88,13 @@ class DashboardService
     private function state(array $day): ?string
     {
         $status = DayStatus::from($day['status']);
-        $shiftStarted = $day['shift'] !== null && now()->hour * 60 + now()->minute > Clock::minutes($day['shift']['starts_at']) + 30;
+        $shiftStarted = $day['shift'] !== null && ! $day['shift']['is_flexible'] && now()->hour * 60 + now()->minute > Clock::minutes($day['shift']['starts_at']) + 30;
 
         return match (true) {
             $status === DayStatus::Leave => 'leave',
             $status === DayStatus::Absent, $status === DayStatus::Upcoming && $shiftStarted => 'missing',
             $day['late'] > 0 => 'late',
-            $day['in'] !== null => 'here',
+            $day['in'] !== null, in_array($status, [DayStatus::Present, DayStatus::Working], true) => 'here', // also from home
             default => null,
         };
     }
@@ -104,7 +104,7 @@ class DashboardService
         $today = now()->toDateString();
         $limit = now()->addDays((int) $this->settings->get('alert_days'))->toDateString();
 
-        $documents = Document::with('employee')->whereNotNull('expires_on')->where('expires_on', '<=', $limit)
+        $documents = Document::with(['employee', 'type'])->whereNotNull('expires_on')->where('expires_on', '<=', $limit)
             ->whereHas('employee', fn ($q) => $q->employedDuring($today, $today))->orderBy('expires_on')->get();
         $interviews = Candidate::with('vacancy.position')->whereIn('stage', [CandidateStage::Applied, CandidateStage::Interview])
             ->whereBetween('interview_at', [now()->startOfDay(), now()->addDays(7)->endOfDay()])->orderBy('interview_at')->get();

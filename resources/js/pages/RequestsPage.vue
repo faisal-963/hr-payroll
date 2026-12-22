@@ -14,7 +14,7 @@ import RequestList from '../components/RequestList.vue';
 import SearchInput from '../components/SearchInput.vue';
 import Tabs from '../components/Tabs.vue';
 
-const props = defineProps({ tab: String, kind: String });
+const props = defineProps({ tab: String, kind: String, day: String, time: String });
 const router = useRouter();
 
 // Whoever decides on requests starts with those that wait for them; everybody else with their own.
@@ -64,5 +64,5 @@ function sent() {
         </RequestList>
     </Panel>
 
-    <RequestFormModal :open="creating" :kind="props.kind" @close="creating = false" @saved="sent" />
+    <RequestFormModal :open="creating" :kind="props.kind" :day="day" :time="time" @close="creating = false" @saved="sent" />
 </template>

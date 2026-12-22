@@ -13,19 +13,20 @@ import FormActions from './FormActions.vue';
 import FormField from './FormField.vue';
 import Modal from './Modal.vue';
 
-/** Leave, permission, overtime or advance: choose one and only its fields show. HR also chooses for whom. */
-const props = defineProps({ open: Boolean, kind: String });
+/** Leave, permission, overtime, advance or a missing fingerprint: choose one and only its fields show. HR also chooses for whom. */
+const props = defineProps({ open: Boolean, kind: String, day: String, time: String });
 const emit = defineEmits(['close', 'saved']);
 
 const form = useForm({
     employee_id: '', kind: 'leave', reason: '',
-    leave_type: 'annual', starts_on: '', ends_on: '', from_time: '09:00', to_time: '10:00', minutes: 60, amount: '', instalments: 1, first_month: '',
+    leave_type: 'annual', starts_on: '', ends_on: '', from_time: '09:00', to_time: '10:00', is_paid: true, minutes: 60, amount: '', instalments: 1, first_month: '',
 });
 const FIELDS = {
     leave: ['leave_type', 'starts_on', 'ends_on'],
-    permission: ['starts_on', 'from_time', 'to_time'],
+    permission: ['starts_on', 'from_time', 'to_time', 'is_paid'],
     overtime: ['starts_on', 'minutes'],
     advance: ['amount', 'instalments', 'first_month'],
+    punch: ['starts_on', 'from_time'],
 };
 const DURATIONS = [30, 60, 90, 120, 180, 240, 300, 360, 480];
 
@@ -34,12 +35,22 @@ watch(
     (open) => {
         if (!open) return;
         const tomorrow = toDateInput(daysFromNow(1));
+        const first = props.day ?? tomorrow;
         form.reset({
-            kind: props.kind in FIELDS ? props.kind : 'leave', starts_on: tomorrow, ends_on: tomorrow, first_month: thisMonth(),
-            employee_id: auth.employeeId ?? '',
+            kind: props.kind in FIELDS ? props.kind : 'leave', starts_on: first, ends_on: first, first_month: thisMonth(),
+            employee_id: auth.employeeId ?? '', ...(props.time && { from_time: props.time }),
         });
     },
     { immediate: true },
+);
+
+// A missing fingerprint is never in the future, everything else mostly is.
+watch(
+    () => form.fields.kind,
+    (kind) => {
+        const today = toDateInput(new Date());
+        if (kind === 'punch' && form.fields.starts_on > today) form.fields.starts_on = today;
+    },
 );
 
 // The last day never stays before the first one.
@@ -84,7 +95,7 @@ async function save() {
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
             <fieldset class="sm:col-span-2">
                 <legend class="sr-only">{{ t('fields.type') }}</legend>
-                <div class="grid grid-cols-2 gap-1 sm:grid-cols-4">
+                <div class="grid grid-cols-2 gap-1 sm:grid-cols-5">
                     <label v-for="code in codes('requestKinds')" :key="code" class="kind">
                         <input v-model="form.fields.kind" type="radio" name="kind" :value="code" class="sr-only" />
                         {{ label('requestKinds', code) }}
@@ -120,6 +131,22 @@ async function save() {
                 <FormField :label="t('fields.to')" name="to_time" :errors="form.errors">
                     <input v-model="form.fields.to_time" type="time" class="input" required />
                 </FormField>
+                <FormField :label="t('requests.pay')" name="is_paid" :errors="form.errors" class="sm:col-span-2">
+                    <select v-model="form.fields.is_paid" class="input">
+                        <option :value="true">{{ t('requests.paidTime') }}</option>
+                        <option :value="false">{{ t('requests.unpaidTime') }}</option>
+                    </select>
+                </FormField>
+            </template>
+
+            <template v-else-if="form.fields.kind === 'punch'">
+                <FormField :label="t('fields.day')" name="starts_on" :errors="form.errors">
+                    <input v-model="form.fields.starts_on" type="date" :max="toDateInput(new Date())" class="input" required />
+                </FormField>
+                <FormField :label="t('requests.punchTime')" name="from_time" :errors="form.errors">
+                    <input v-model="form.fields.from_time" type="time" class="input" required />
+                </FormField>
+                <p class="text-sm text-soft sm:col-span-2">{{ t('requests.punchHint') }}</p>
             </template>
 
             <template v-else-if="form.fields.kind === 'overtime'">

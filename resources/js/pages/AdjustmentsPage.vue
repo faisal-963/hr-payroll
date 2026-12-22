@@ -3,7 +3,7 @@ import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { api, query } from '../api';
 import { auth } from '../auth';
-import { isolate, money, thisMonth } from '../format';
+import { duration, isolate, money, thisMonth } from '../format';
 import { t } from '../kit/i18n';
 import { codes, label } from '../labels';
 import { isLanded, land } from '../landed';
@@ -36,10 +36,10 @@ const list = useResource(() => `/adjustments?month=${month.value}`);
 const open = useNewForm();
 const editing = ref(null);
 const deleting = ref(null);
-const form = useForm({ employee_id: '', month: '', kind: 'bonus', amount: '', reason: '' });
+const form = useForm({ employee_id: '', month: '', kind: 'bonus', by: 'amount', amount: '', hours: '', reason: '' });
 watch(open, (isOpen) => {
     const row = editing.value;
-    if (isOpen) form.reset(row ? { ...row, employee_id: row.employee.id } : { month: month.value });
+    if (isOpen) form.reset(row ? { ...row, employee_id: row.employee.id, amount: row.amount ?? '', by: row.minutes ? 'time' : 'amount', hours: row.minutes ? row.minutes / 60 : '' } : { month: month.value });
 });
 
 function edit(row = null) {
@@ -49,8 +49,8 @@ function edit(row = null) {
 
 async function save() {
     let saved;
-    const ok = await form.submit(async ({ employee_id, month: of, kind, amount, reason }) => {
-        const data = { employee_id, month: of, kind, amount, reason };
+    const ok = await form.submit(async ({ employee_id, month: of, kind, by, amount, hours, reason }) => {
+        const data = { employee_id, month: of, kind, reason, ...(by === 'time' ? { minutes: Math.round(hours * 60) } : { amount }) };
         saved = (await (editing.value ? api.put(`/adjustments/${editing.value.id}`, data) : api.post('/adjustments', data))).data;
     });
     if (!ok) return;
@@ -95,7 +95,7 @@ function close() {
                         <td><RouterLink :to="`/employees/${row.employee.id}`" class="link"><bdi>{{ row.employee.name }}</bdi></RouterLink></td>
                         <td><StatusBadge of="adjustmentKinds" :value="row.kind" /></td>
                         <td class="whitespace-normal!"><bdi>{{ row.reason }}</bdi></td>
-                        <td class="num">{{ money(row.amount) }}</td>
+                        <td class="num">{{ row.minutes ? duration(row.minutes) : money(row.amount) }}</td>
                         <td class="text-end">
                             <template v-if="!list.meta.is_closed">
                                 <button class="row-action" @click="edit(row)">{{ t('common.edit') }}</button>
@@ -118,8 +118,17 @@ function close() {
                     <option v-for="code in codes('adjustmentKinds')" :key="code" :value="code">{{ label('adjustmentKinds', code) }}</option>
                 </select>
             </FormField>
-            <FormField :label="`${t('fields.amount')} (${auth.user.currency})`" name="amount" :errors="form.errors">
+            <FormField :label="t('adjustments.by')" name="by">
+                <select v-model="form.fields.by" class="input">
+                    <option value="amount">{{ t('adjustments.byAmount') }}</option>
+                    <option value="time">{{ t('adjustments.byTime') }}</option>
+                </select>
+            </FormField>
+            <FormField v-if="form.fields.by === 'amount'" :label="`${t('fields.amount')} (${auth.user.currency})`" name="amount" :errors="form.errors" class="sm:col-span-2">
                 <input v-model="form.fields.amount" class="input" inputmode="decimal" required dir="ltr" />
+            </FormField>
+            <FormField v-else :label="t('adjustments.hours')" name="minutes" :errors="form.errors" :hint="t('adjustments.hoursHint')" class="sm:col-span-2">
+                <input v-model="form.fields.hours" type="number" min="0.25" max="240" step="0.25" class="input" required />
             </FormField>
             <FormField :label="t('fields.reason')" name="reason" :errors="form.errors" :hint="t('adjustments.reasonHint')" class="sm:col-span-2">
                 <input v-model="form.fields.reason" class="input" maxlength="255" required />

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['employee_id', 'month', 'kind', 'amount', 'reason'])]
+#[Fillable(['employee_id', 'month', 'kind', 'amount', 'minutes', 'reason'])]
 class Adjustment extends Model
 {
     protected function casts(): array

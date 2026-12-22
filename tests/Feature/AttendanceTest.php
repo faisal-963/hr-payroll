@@ -84,12 +84,50 @@ class AttendanceTest extends HrTestCase
     public function a_holiday_is_not_an_absence(): void
     {
         $this->assertSame('absent', $this->dayOf($this->worker, '2026-03-16')['status']);
-        $id = $this->as($this->hr)->postJson('/api/holidays', ['date' => '2026-03-16', 'name' => 'Holiday'])->assertCreated()->json('data.id');
+        $id = $this->as($this->hr)->postJson('/api/holidays', ['date' => '2026-03-16', 'name' => 'Holiday'])->assertCreated()->json('data.0.id');
         $this->postJson('/api/holidays', ['date' => '2026-03-16', 'name' => 'Again'])->assertUnprocessable();
 
         $this->assertSame(['holiday', 'Holiday'], array_values(array_intersect_key($this->dayOf($this->worker, '2026-03-16'), array_flip(['status', 'holiday']))));
         $this->deleteJson("/api/holidays/{$id}")->assertNoContent();
         $this->assertSame('absent', $this->dayOf($this->worker, '2026-03-16')['status']);
+
+        // Several days at once, unless one of them is taken.
+        $this->postJson('/api/holidays', ['date' => '2026-03-22', 'last_date' => '2026-03-24', 'name' => 'Feast'])->assertCreated()->assertJsonCount(3, 'data');
+        $this->postJson('/api/holidays', ['date' => '2026-03-21', 'last_date' => '2026-03-22', 'name' => 'x'])->assertUnprocessable();
+        $this->getJson('/api/holidays?year=2026')->assertJsonCount(3, 'data');
+    }
+
+    #[Test]
+    public function people_who_work_from_home_are_not_absent(): void
+    {
+        $this->worker->update(['work_mode' => 'remote']);
+        $this->helper->update(['work_mode' => 'hybrid']);
+        $this->punch($this->helper, '2026-03-16 09:30', '2026-03-16 17:00');
+
+        $this->assertSame(['present', null], array_values(array_intersect_key($this->dayOf($this->worker, '2026-03-16'), array_flip(['status', 'in']))));
+        $this->assertSame('rest', $this->dayOf($this->worker, '2026-03-13')['status']);
+        $this->assertSame('working', $this->dayOf($this->worker, '2026-03-18')['status']); // it is noon
+        $this->assertSame('upcoming', $this->dayOf($this->worker, '2026-03-19')['status']);
+        // Hybrid: in the office the times count as for everybody else, at home they cannot.
+        $this->assertSame(30, $this->dayOf($this->helper, '2026-03-16')['late']);
+        $this->assertSame('present', $this->dayOf($this->helper, '2026-03-17')['status']);
+    }
+
+    #[Test]
+    public function a_shift_can_be_flexible_or_have_steps_for_lateness(): void
+    {
+        $shift = ['name' => 'Morning', 'starts_at' => '09:00', 'ends_at' => '17:00', 'break_minutes' => 0, 'grace_minutes' => 10, 'work_days' => [0, 1, 2, 3, 4]];
+        $url = "/api/shifts/{$this->worker->shift_id}";
+        $this->punch($this->worker, '2026-03-16 11:00', '2026-03-16 18:00');
+
+        $this->as($this->hr)->putJson($url, $shift + ['is_flexible' => false, 'late_steps' => [['after' => 60, 'minutes' => 240]]])->assertOk();
+        $day = $this->dayOf($this->worker, '2026-03-16');
+        $this->assertSame([120, 240], [$day['late'], $day['charged']]);
+
+        $this->putJson($url, $shift + ['is_flexible' => true])->assertOk();
+        $day = $this->dayOf($this->worker, '2026-03-16');
+        $this->assertSame([0, 60, 60], [$day['late'], $day['early'], $day['charged']]); // seven hours instead of eight
+        $this->putJson($url, $shift + ['is_flexible' => false, 'late_steps' => [['after' => 0, 'minutes' => 1]]])->assertUnprocessable();
     }
 
     #[Test]

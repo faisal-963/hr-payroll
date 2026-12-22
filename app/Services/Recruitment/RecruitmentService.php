@@ -9,6 +9,7 @@ use App\Models\Employee;
 use App\Models\Vacancy;
 use App\Services\EmployeeService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class RecruitmentService
 {
@@ -60,5 +61,8 @@ class RecruitmentService
             throw new ConflictException(__('messages.recruitment.already_hired', ['name' => $candidate->name]));
         }
         $candidate->delete();
+        if ($candidate->cv_path !== null) {
+            Storage::delete($candidate->cv_path);
+        }
     }
 }

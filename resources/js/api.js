@@ -87,6 +87,17 @@ export const api = {
     },
 };
 
+/** An object as FormData, for a form with a file. Lists of objects become names like "education[0][degree]"; what is empty is left out. */
+export function toForm(value, name = '', form = new FormData()) {
+    if (value === '' || value === null || value === undefined) return form;
+    if (typeof value === 'object' && !(value instanceof Blob)) {
+        for (const [key, part] of Object.entries(value)) toForm(part, name ? `${name}[${key}]` : key, form);
+    } else {
+        form.append(name, value);
+    }
+    return form;
+}
+
 /** Builds a query string, skipping empty filters: query({ search: '', page: 2 }) → "?page=2". */
 export function query(params) {
     const entries = Object.entries(params)

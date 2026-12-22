@@ -8,4 +8,5 @@ enum RequestKind: string
     case Permission = 'permission';
     case Overtime = 'overtime';
     case Advance = 'advance';
+    case Punch = 'punch';
 }

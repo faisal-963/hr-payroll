@@ -13,6 +13,8 @@ Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business sy
 | ![Home](docs/screenshots/home.jpg) | ![Payroll](docs/screenshots/payroll.jpg) |
 | **Recruitment** | **Payslips** |
 | ![Recruitment](docs/screenshots/recruitment.jpg) | ![Payslips](docs/screenshots/payslips.jpg) |
+| **Missing documents** | **Applying for a job** |
+| ![Missing documents](docs/screenshots/documents.jpg) | ![The public application page](docs/screenshots/careers.jpg) |
 
 **The same month in Arabic, right to left**
 
@@ -34,14 +36,17 @@ Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business sy
 
 ## Features
 
-- **Employees** with their documents, salary history and account. Contracts and permits show up on the home page before they expire.
+- **Employees** with their salary history, bank account and login. They work at the workplace, from home, or both.
+- **Documents** with their scans. A checklist shows who still has to bring which required paper, and the home page warns before one expires.
 - **Structure:** departments inside departments, positions with a planned number of people, and who reports to whom.
-- **Recruitment** as a board per vacancy. "Hired" opens the form of the new employee, already filled in.
+- **Recruitment** as a board per vacancy, fed by a public page where people apply without an account. "Hired" opens the form of the new employee, already filled in.
 - **Attendance** of everybody as one grid per month, and day by day for each person.
 - **Fingerprint files** (.dat, .txt, .csv, .xlsx) with a preview before anything is saved, and an undo after.
-- **Shifts**, including night shifts, temporary shifts for some days, and official holidays.
-- **Requests** for leave, permissions, overtime and salary advances, approved by the manager or by HR.
-- **Payroll** calculated from all of the above, closed month by month, with PDF payslips and a CSV export.
+- **Shifts**, including night shifts, flexible hours, steps for lateness, temporary shifts for some days, and official holidays.
+- **Requests** for leave, permissions (paid or unpaid), overtime, salary advances and missing fingerprints, approved by the manager or by HR.
+- **Payroll** calculated from all of the above, closed month by month and marked as paid, with PDF payslips and a CSV export.
+- **Reports** of leave balances and of the advances that are being paid back.
+- **Company policies** that everybody can read and HR can change.
 - **Self-service:** employees see their own attendance, leave balance, requests and payslips.
 - **Arabic and English**, with full right-to-left layout, light and dark themes, a phone layout and a quick finder (Ctrl+K).
 
@@ -50,20 +55,23 @@ Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business sy
 | | Own file and payslips | Attendance of others | Decides on | Salaries, documents, settings |
 |---|---|---|---|---|
 | Employee | yes | no | nothing | own only |
-| Manager | yes | everybody below them, at any depth | their leave, permissions and overtime | own only |
+| Manager | yes | everybody below them, at any depth | their leave, permissions, overtime and missing fingerprints | own only |
 | HR | yes | everybody | everything, including advances | everything |
 
 - *Manager* is not a role that somebody has to assign. Whoever has people below them in the structure is one.
 - Nobody decides on their own request, HR included.
+- The vacancies and the application form are the only part that is open without signing in. Applications are limited per minute, and a hidden field stops simple robots.
 - A record you may not see answers `404`, not `403`, so the API never confirms that it exists.
 
 ## From fingerprint to payslip
 
 **A day** (`DayCalculator`): the first fingerprint is the arrival, the last one the departure.
 
-- Within the grace time nobody is late. After it, the whole delay counts.
-- Time covered by an approved permission is neither late nor early.
+- Within the grace time nobody is late. After it, the whole delay counts, or what the steps of the shift say ("more than 30 minutes late: one hour").
+- In a flexible shift only the total time counts, not when somebody came.
+- Time covered by an approved permission is neither late nor early. If the permission is unpaid, it is taken off the salary as such.
 - Overtime is paid only if it was approved *and* really worked: the smaller of the two.
+- Whoever works from home is not absent without a fingerprint. In a hybrid week, the days in the office count like everybody else's.
 - A single fingerprint is not an absence. The day is marked for correction and paid in full until somebody corrects it.
 
 **A month** (`PayrollCalculator`): with *day* = basic salary ÷ 30 and *minute* = day ÷ the working minutes of the shift:
@@ -71,13 +79,13 @@ Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business sy
 | Earnings | Deductions |
 |---|---|
 | Basic salary and allowances, by calendar days if somebody joined or left during the month | Absence and unpaid leave × *day* |
-| Approved overtime × *minute* × 1.5 | Lateness and leaving early × *minute* |
+| Approved overtime × *minute* × 1.5 | Lateness, leaving early and unpaid permissions × *minute* |
 | Work on days off × *minute* × 2 | Insurance, a percentage of the basic salary |
-| Bonuses | Deductions, and the instalment of an advance |
+| Bonuses, as an amount or as working hours | Deductions, likewise, and the instalment of an advance |
 
 The 30 days, the rates and the percentage are settings. Everything is computed in integer cents, and each line is rounded once, so the lines always add up to the total.
 
-**Closing a month** stores the payslips and lets employees see them. Whatever they were calculated from is locked from then on: fingerprints, requests, salaries and adjustments of that month answer `409`. Months close in order, and only the last one can be reopened.
+**Closing a month** stores the payslips and lets employees see them. Whatever they were calculated from is locked from then on: fingerprints, requests, salaries and adjustments of that month answer `409`. Months close in order, and only the last one can be reopened, as long as it is not marked as paid.
 
 ## Fingerprint files
 
@@ -101,6 +109,7 @@ stateDiagram-v2
 
 - A leave counts only the working days of the person's own shift, without holidays. If a holiday is added or the shift changes later, the days are counted again.
 - Annual leave cannot exceed the balance, and two leaves of one person cannot overlap.
+- An approved request for a missing fingerprint adds it to the attendance. Cancelling the request takes it out again.
 - An advance is paid back in instalments, one per payroll. When it does not divide evenly, no cent is lost.
 - Each request in the API carries a `can` object for the current user. The UI shows its buttons from that and never repeats the rules.
 
@@ -118,6 +127,7 @@ erDiagram
     employees |o--o| users : "account"
     employees ||--o{ salaries : "from a month on"
     employees ||--o{ documents : ""
+    document_types ||--o{ documents : ""
     employees ||--o{ punches : ""
     employees ||--o{ requests : ""
     employees ||--o{ adjustments : ""
@@ -129,7 +139,7 @@ erDiagram
     employees ||--o{ payslips : ""
 ```
 
-`holidays` and `settings` stand on their own.
+`holidays`, `policies` and `settings` stand on their own.
 
 ## API
 
@@ -137,15 +147,18 @@ All paths start with `/api`. *HR* marks what only HR may call.
 
 | Area | Endpoints |
 |---|---|
+| Without signing in | `GET /careers`, `POST /careers/{vacancy}` |
 | Auth | `POST /login`, `POST /logout`, `GET /me`, `GET /dashboard` |
 | Employees | `GET /employees`, `GET /employees/{id}`; HR: `POST`, `PUT`, `DELETE`, plus `/account`, `/salary` and `/documents` |
+| Documents | `GET /documents/{id}/file`; HR: `POST`, `DELETE /documents/{id}`, `GET /documents/checklist`, `/document-types` |
 | Attendance | `GET /attendance?month=`, `GET /employees/{id}/attendance?month=`; HR: `POST`, `DELETE /punches` |
 | Fingerprint files (HR) | `POST /punch-imports/preview`, `GET`, `POST`, `DELETE /punch-imports` |
 | Requests | `GET`, `POST /requests`, `GET /requests/count`, `POST /requests/{id}/approve`, `reject`, `cancel` |
 | Schedule | `GET /holidays`; HR: `/holidays`, `/shifts`, `/shift-assignments` |
 | Structure (HR) | `GET /structure`, and `POST`, `PUT`, `DELETE` on `/departments` and `/positions` |
-| Recruitment (HR) | `/vacancies`, `/vacancies/{id}/candidates`, `/candidates/{id}`, plus `/stage` and `/hire` |
-| Payroll (HR) | `GET /payrolls`, `GET /payrolls/{month}`, `POST …/close`, `…/reopen`, `GET …/export`, `/adjustments`, `/settings` |
+| Recruitment (HR) | `/vacancies`, `/vacancies/{id}/candidates`, `/candidates/{id}`, plus `/stage`, `/hire` and `/cv` |
+| Policies and reports | `GET /policies`, `GET /reports/leave?year=`; HR: `POST`, `PUT`, `DELETE /policies`, `GET /reports/advances?month=` |
+| Payroll (HR) | `GET /payrolls`, `GET /payrolls/{month}`, `POST …/close`, `…/reopen`, `PUT …/paid`, `GET …/export`, `/adjustments`, `/settings` |
 | Payslips | `GET /payslips`, `GET /payslips/{id}`, `GET /payslips/{id}/pdf` |
 
 **Language:** send `Accept-Language: ar` to get validation errors, refusals and the PDF in Arabic; anything else is answered in English. Codes and stored data are never translated.
@@ -214,7 +227,6 @@ The suite runs on in-memory SQLite; GitHub Actions is set up to run it on MySQL 
 
 - Reading fingerprints directly from the device over the network.
 - An email when a request is decided and when a payslip is ready.
-- Scans attached to documents.
 - Leave that carries over into the next year.
 
 ## License

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '../../api';
+import { api, query } from '../../api';
 import { auth } from '../../auth';
 import { duration, leftToRight, thisMonth, weekday } from '../../format';
 import { t } from '../../kit/i18n';
@@ -30,6 +30,8 @@ watch(month, (value) => router.replace({ query: { ...route.query, month: value }
 
 const sheet = useResource(() => `/employees/${props.id}/attendance?month=${month.value}`);
 const canEdit = computed(() => auth.isHr && sheet.data && !sheet.data.is_closed);
+// Everybody else asks for the missing fingerprint, with the day and the time already filled in.
+const canAsk = computed(() => !auth.isHr && props.id === auth.employeeId && sheet.data && !sheet.data.is_closed);
 // The days to come say nothing yet, except a leave or a holiday.
 const days = computed(() => sheet.data?.days.filter((day) => !['upcoming', 'not_employed'].includes(day.status)) ?? []);
 
@@ -47,10 +49,15 @@ const stats = computed(() => {
 const adding = ref(null); // the day that gets a fingerprint
 const form = useForm({ punched_at: '' });
 
+// With one fingerprint the other end of the shift is missing, so offer that one.
+const missingTime = (day) => (day.in && day.in < '12:00' ? day.shift.ends_at : day.shift.starts_at);
+const ask = (day) => router.push(`/requests${query({ new: 1, kind: 'punch', day: day.date, time: missingTime(day) })}`);
+
+/** What a day costs, when that is not simply the time shown: the shift has steps, or a permission was unpaid. */
+const cost = (day) => (day.unpaid || day.charged !== day.late + day.early ? duration(day.charged + day.unpaid) : '');
+
 function add(day) {
-    // With one fingerprint the other end of the shift is missing, so offer that one.
-    const missing = day.in && day.in < '12:00' ? day.shift.ends_at : day.shift.starts_at;
-    form.reset({ punched_at: `${day.date}T${missing}` });
+    form.reset({ punched_at: `${day.date}T${missingTime(day)}` });
     adding.value = day;
 }
 
@@ -96,7 +103,7 @@ async function remove(punch) {
                             <th>{{ t('attendance.early') }}</th>
                             <th>{{ t('attendance.overtime') }}</th>
                             <th>{{ t('fields.shift') }}</th>
-                            <th v-if="canEdit"><span class="sr-only">{{ t('common.actions') }}</span></th>
+                            <th v-if="canEdit || canAsk"><span class="sr-only">{{ t('common.actions') }}</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -105,14 +112,15 @@ async function remove(punch) {
                             <td><StatusBadge of="dayStatuses" :value="day.status" /> <span class="text-sm text-soft"><bdi>{{ day.holiday ?? (day.leave_type ? label('leaveTypes', day.leave_type) : '') }}</bdi></span></td>
                             <td class="tabular-nums">{{ day.in ?? '—' }}</td>
                             <td class="tabular-nums">{{ day.out ?? '—' }}</td>
-                            <td :class="day.late ? 'text-warn' : 'text-soft'">{{ day.late ? duration(day.late) : '—' }}</td>
-                            <td :class="day.early ? 'text-warn' : 'text-soft'">{{ day.early ? duration(day.early) : '—' }}</td>
+                            <td :class="day.late ? 'text-warn' : 'text-soft'">{{ day.late ? duration(day.late) : '—' }}<span v-if="cost(day)" class="block text-sm text-soft">{{ t('attendance.cost', { time: cost(day) }) }}</span></td>
+                            <td :class="day.early ? 'text-warn' : 'text-soft'">{{ !day.early ? '—' : day.shift.is_flexible ? t('attendance.short', { time: duration(day.early) }) : duration(day.early) }}</td>
                             <td>
                                 <template v-if="day.overtime">{{ duration(day.overtime) }}</template>
                                 <span v-else-if="day.extra >= 15" class="text-sm text-soft">{{ t('attendance.notApproved', { time: duration(day.extra) }) }}</span>
                                 <span v-else class="text-soft">—</span>
                             </td>
                             <td class="text-soft"><bdi>{{ day.shift?.name }}</bdi></td>
+                            <td v-if="canAsk" class="text-end"><button v-if="['incomplete', 'absent'].includes(day.status)" class="row-action" @click="ask(day)">{{ t('attendance.askPunch') }}</button></td>
                             <td v-if="canEdit" class="text-end">
                                 <button v-for="punch in day.punches.filter((punch) => punch.manual)" :key="punch.id" class="row-action-danger" @click="remove(punch)">
                                     {{ t('attendance.removePunch', { time: leftToRight(punch.at.slice(11)) }) }}

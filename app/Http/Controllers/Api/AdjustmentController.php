@@ -54,7 +54,9 @@ class AdjustmentController extends Controller
         $data = $request->validated();
         $this->lock->ensureOpen($data['month']);
 
-        return ['amount' => Money::toMinor($data['amount'])] + $data;
+        $amount = $data['amount'] ?? null;
+
+        return ['amount' => $amount === null ? null : Money::toMinor($amount), 'minutes' => $data['minutes'] ?? null] + $data;
     }
 
     private static function row(Adjustment $adjustment): array
@@ -64,7 +66,8 @@ class AdjustmentController extends Controller
             'employee' => EmployeeResource::ref($adjustment->employee),
             'month' => $adjustment->month,
             'kind' => $adjustment->kind->value,
-            'amount' => Money::format($adjustment->amount),
+            'amount' => $adjustment->amount === null ? null : Money::format($adjustment->amount),
+            'minutes' => $adjustment->minutes,
             'reason' => $adjustment->reason,
         ];
     }

@@ -14,7 +14,9 @@ use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RecruitmentController extends Controller
 {
@@ -87,6 +89,13 @@ class RecruitmentController extends Controller
         return response()->noContent();
     }
 
+    public function cv(Candidate $candidate): StreamedResponse
+    {
+        abort_if($candidate->cv_path === null || ! Storage::exists($candidate->cv_path), 404);
+
+        return Storage::download($candidate->cv_path, $candidate->cv_name);
+    }
+
     private static function vacancy(Vacancy $vacancy): array
     {
         return [
@@ -102,7 +111,10 @@ class RecruitmentController extends Controller
 
     private static function candidate(Candidate $candidate): array
     {
-        return $candidate->only(['id', 'vacancy_id', 'name', 'email', 'phone', 'source', 'notes', 'employee_id']) + [
+        return $candidate->only(['id', 'vacancy_id', 'name', 'email', 'phone', 'source', 'notes', 'city', 'message', 'cv_name', 'employee_id']) + [
+            'available_from' => $candidate->available_from?->toDateString(),
+            'education' => $candidate->education ?? [],
+            'experience' => $candidate->experience ?? [],
             'stage' => $candidate->stage->value,
             'interview_at' => $candidate->interview_at?->format('Y-m-d\TH:i'),
             'expected_salary' => $candidate->expected_salary === null ? null : Money::format($candidate->expected_salary),

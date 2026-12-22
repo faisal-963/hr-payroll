@@ -10,7 +10,7 @@ use App\Support\Month;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Leave, permission, overtime or advance: `kind` decides which fields are needed. */
+/** Leave, permission, overtime, advance or a missing fingerprint: `kind` decides which fields are needed. */
 class SubmitRequest extends FormRequest
 {
     public function rules(): array
@@ -28,13 +28,14 @@ class SubmitRequest extends FormRequest
                 'starts_on' => $day,
                 'ends_on' => [...$day, 'after_or_equal:starts_on', new DaysApart('starts_on', 366)],
             ],
-            RequestKind::Permission => ['starts_on' => $day, 'from_time' => $time, 'to_time' => [...$time, 'different:from_time']],
+            RequestKind::Permission => ['starts_on' => $day, 'from_time' => $time, 'to_time' => [...$time, 'different:from_time'], 'is_paid' => ['required', 'boolean']],
             RequestKind::Overtime => ['starts_on' => $day, 'minutes' => ['required', 'integer', 'between:15,960']],
             RequestKind::Advance => [
                 'amount' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999'],
                 'instalments' => ['required', 'integer', 'between:1,24'],
                 'first_month' => ['required', 'regex:'.Month::PATTERN, 'after_or_equal:'.Month::current(), 'before_or_equal:'.Month::add(Month::current(), 12)],
             ],
+            RequestKind::Punch => ['starts_on' => $day, 'from_time' => $time],
             default => [],
         };
     }

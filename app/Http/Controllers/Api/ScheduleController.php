@@ -9,6 +9,7 @@ use App\Http\Resources\EmployeeResource;
 use App\Models\Holiday;
 use App\Models\Shift;
 use App\Models\ShiftAssignment;
+use App\Rules\DaysApart;
 use App\Services\Attendance\ScheduleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -85,11 +86,12 @@ class ScheduleController extends Controller
     public function storeHoliday(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'date' => ['required', 'date_format:Y-m-d', 'unique:holidays,date'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'last_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date', new DaysApart('date', 31)],
             'name' => ['required', 'string', 'max:255'],
         ]);
 
-        return response()->json(['data' => self::holiday($this->schedule->addHoliday($data['date'], $data['name']))], 201);
+        return response()->json(['data' => $this->schedule->addHoliday($data['date'], $data['last_date'] ?? $data['date'], $data['name'])->map(self::holiday(...))], 201);
     }
 
     public function destroyHoliday(Holiday $holiday): Response
@@ -101,7 +103,7 @@ class ScheduleController extends Controller
 
     private static function shift(Shift $shift): array
     {
-        return $shift->only(['id', 'name', 'starts_at', 'ends_at', 'break_minutes', 'grace_minutes', 'work_days']) + ['net_minutes' => $shift->netMinutes()];
+        return $shift->only(['id', 'name', 'starts_at', 'ends_at', 'break_minutes', 'grace_minutes', 'work_days', 'is_flexible', 'late_steps']) + ['net_minutes' => $shift->netMinutes()];
     }
 
     private static function holiday(Holiday $holiday): array

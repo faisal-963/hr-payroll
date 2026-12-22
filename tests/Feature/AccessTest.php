@@ -15,12 +15,13 @@ class AccessTest extends HrTestCase
     public function everything_that_is_not_for_everybody_is_for_hr(): void
     {
         $everybody = [
-            'api/login', 'api/me', 'api/logout', 'api/dashboard', 'api/employees', 'api/employees/{employee}', 'api/employees/{employee}/attendance',
+            'api/careers', 'api/careers/{vacancy}', 'api/login', 'api/me', 'api/logout', 'api/dashboard', 'api/employees', 'api/employees/{employee}', 'api/employees/{employee}/attendance',
             'api/attendance', 'api/holidays', 'api/requests', 'api/requests/count', 'api/requests/{staffRequest}/approve',
             'api/requests/{staffRequest}/reject', 'api/requests/{staffRequest}/cancel', 'api/payslips', 'api/payslips/{payslip}', 'api/payslips/{payslip}/pdf',
+            'api/policies', 'api/reports/leave', 'api/documents/{document}/file',
         ];
         $forHr = collect(Route::getRoutes()->getRoutes())->filter(fn (RoutingRoute $route) => str_starts_with($route->uri(), 'api/')
-            && ! (in_array($route->uri(), $everybody, true) && ($route->methods()[0] === 'GET' || ! str_starts_with($route->uri(), 'api/employees') && $route->uri() !== 'api/holidays')));
+            && ! (in_array($route->uri(), $everybody, true) && ($route->methods()[0] === 'GET' || ! str_starts_with($route->uri(), 'api/employees') && ! in_array($route->uri(), ['api/holidays', 'api/policies'], true))));
         $this->assertGreaterThan(40, $forHr->count());
 
         foreach ($forHr as $route) {
@@ -50,14 +51,15 @@ class AccessTest extends HrTestCase
     #[Test]
     public function a_manager_does_not_see_salaries_documents_or_notes(): void
     {
-        $this->worker->documents()->create(['type' => 'passport', 'number' => 'N1']);
+        $this->worker->documents()->create(['document_type_id' => $this->documentType(), 'number' => 'N1']);
+        $this->worker->update(['bank_account' => 'B1']);
         $url = "/api/employees/{$this->worker->id}";
 
         $this->as($this->manager)->getJson($url)->assertOk()
             ->assertJsonMissingPath('data.salary')->assertJsonMissingPath('data.documents')->assertJsonMissingPath('data.notes')
-            ->assertJsonMissingPath('data.account')->assertJsonMissingPath('meta.owed')->assertJsonPath('meta.balance.left', 21);
+            ->assertJsonMissingPath('data.bank_account')->assertJsonMissingPath('data.account')->assertJsonMissingPath('meta.owed')->assertJsonPath('meta.balance.left', 21);
         $this->as($this->worker)->getJson($url)->assertJsonPath('data.salary.basic', '900.00')
-            ->assertJsonPath('data.documents.0.number', 'N1')->assertJsonMissingPath('data.notes');
+            ->assertJsonPath('data.bank_account', 'B1')->assertJsonPath('data.documents.0.number', 'N1')->assertJsonMissingPath('data.notes');
         $this->as($this->hr)->getJson($url)->assertJsonPath('data.account.role', 'employee')->assertJsonPath('meta.owed', '0.00');
     }
 
@@ -95,12 +97,12 @@ class AccessTest extends HrTestCase
     public function hr_is_warned_before_documents_expire(): void
     {
         $this->worker->documents()->createMany([
-            ['type' => 'passport', 'expires_on' => '2026-04-17'], // in 30 days
-            ['type' => 'contract', 'expires_on' => '2026-04-18'],
-            ['type' => 'residency', 'expires_on' => '2026-03-01'], // already over
+            ['document_type_id' => $type = $this->documentType(), 'expires_on' => '2026-04-17'], // in 30 days
+            ['document_type_id' => $type, 'expires_on' => '2026-04-18'],
+            ['document_type_id' => $type, 'expires_on' => '2026-03-01'], // already over
         ]);
         $this->helper->update(['left_on' => '2026-03-01']);
-        $this->helper->documents()->create(['type' => 'passport', 'expires_on' => '2026-03-20']); // gone, so nobody cares
+        $this->helper->documents()->create(['document_type_id' => $type, 'expires_on' => '2026-03-20']); // gone, so nobody cares
 
         $this->as($this->hr)->getJson('/api/dashboard')->assertJsonPath('data.hr.documents_count', 2)
             ->assertJsonPath('data.hr.documents.0.days_left', -17)->assertJsonPath('data.hr.documents.1.days_left', 30);

@@ -29,6 +29,18 @@ return [
         'used' => ':name is still somebody’s shift.',
     ],
 
+    'holidays' => [
+        'taken' => ':date is already a holiday: :name.',
+    ],
+
+    'policies' => [
+        'title' => 'title',
+    ],
+
+    'documents' => [
+        'type_used' => 'There are documents of the type :name. Delete them first.',
+    ],
+
     'imports' => [
         'empty' => 'The file is empty.',
         'format' => 'This file cannot be read. Export it from the device as text, CSV or Excel (.xlsx).',
@@ -46,6 +58,8 @@ return [
         'balance' => 'Not enough annual leave. Requested days: :days. Days left: :left.',
         'advance_limit' => 'The most that can be advanced now is :amount.',
         'advance_started' => 'Part of this advance has already been held back from a salary.',
+        'future_punch' => 'This time has not come yet.',
+        'known_punch' => 'This fingerprint is already there.',
         'decided' => 'Somebody has already decided on this request.',
     ],
 
@@ -54,12 +68,14 @@ return [
         'not_next' => 'Months are closed in order. The next one is :month.',
         'not_over' => 'The month :month is not over yet.',
         'negative' => 'The deductions of :name are higher than the salary. Correct them before closing.',
+        'paid' => 'This month is marked as paid. Take that back before reopening it.',
         'only_last' => 'Only the last closed month can be reopened.',
         'first_month' => 'The first month cannot change after a payroll has been closed.',
     ],
 
     'recruitment' => [
         'already_hired' => ':name has already been hired.',
+        'website' => 'Website',
         'has_candidates' => 'This vacancy has candidates and cannot be deleted. Close it instead.',
     ],
 
@@ -73,6 +89,8 @@ return [
         'position' => 'Position',
         'earnings' => 'Earnings',
         'deductions' => 'Deductions',
+        'bank_name' => 'Bank',
+        'bank_account' => 'Account number',
         'gross' => 'Gross',
         'net' => 'Net pay',
         'attendance' => 'Attendance',
@@ -95,6 +113,7 @@ return [
             'absence' => 'Absence',
             'unpaid_leave' => 'Unpaid leave',
             'lateness' => 'Lateness and leaving early',
+            'unpaid_permission' => 'Unpaid permission',
             'deduction' => 'Deduction',
             'insurance' => 'Insurance',
             'advance' => 'Advance instalment',

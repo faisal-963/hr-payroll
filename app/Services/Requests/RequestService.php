@@ -9,6 +9,7 @@ use App\Exceptions\ConflictException;
 use App\Models\AdvanceInstalment;
 use App\Models\Employee;
 use App\Models\Payroll;
+use App\Models\Punch;
 use App\Models\StaffRequest;
 use App\Models\User;
 use App\Services\Attendance\ShiftCalendar;
@@ -62,6 +63,9 @@ class RequestService
             if ($request->kind === RequestKind::Advance) {
                 $this->schedule($request);
             }
+            if ($request->kind === RequestKind::Punch) {
+                Punch::create(['employee_id' => $request->employee_id, 'punched_at' => $this->moment($request)]);
+            }
         });
     }
 
@@ -83,6 +87,9 @@ class RequestService
                     throw new ConflictException(__('messages.requests.advance_started'));
                 }
                 $request->schedule()->delete();
+                if ($request->kind === RequestKind::Punch) {
+                    Punch::where('employee_id', $request->employee_id)->where('punched_at', $this->moment($request))->whereNull('punch_import_id')->delete();
+                }
             } elseif ($request->status !== RequestStatus::Pending) {
                 throw new ConflictException(__('messages.requests.decided'));
             }
@@ -131,6 +138,12 @@ class RequestService
         }
     }
 
+    /** When the missing fingerprint of this request was. */
+    private function moment(StaffRequest $request): string
+    {
+        return "{$request->starts_on->toDateString()} {$request->from_time}:00";
+    }
+
     /** @return array{string, string}|null The form field and the reason, or null when nothing speaks against it. */
     private function problem(StaffRequest $request): ?array
     {
@@ -146,6 +159,14 @@ class RequestService
 
         if (! $employee->employedOn($from) || ! $employee->employedOn($to)) {
             return ['starts_on', __('messages.requests.not_employed')];
+        }
+
+        if ($request->kind === RequestKind::Punch) {
+            return match (true) {
+                $this->moment($request) > now()->toDateTimeString() => ['from_time', __('messages.requests.future_punch')],
+                $employee->punches()->where('punched_at', $this->moment($request))->exists() => ['from_time', __('messages.requests.known_punch')],
+                default => null,
+            };
         }
 
         if ($request->kind === RequestKind::Permission && $request->minutes >= $employee->shift->end() - $employee->shift->start()) {

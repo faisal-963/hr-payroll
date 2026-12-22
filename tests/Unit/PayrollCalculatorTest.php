@@ -14,7 +14,7 @@ class PayrollCalculatorTest extends TestCase
     private function payslip(array $attendance = [], int $basic = 90000, int $allowances = 0, array $bonuses = [], array $penalties = [], int $advance = 0, array $rules = []): array
     {
         $attendance += [
-            'employed_days' => 30, 'absent' => 0, 'unpaid_leave' => 0, 'late_minutes' => 0, 'early_minutes' => 0,
+            'employed_days' => 30, 'absent' => 0, 'unpaid_leave' => 0, 'charged_minutes' => 0, 'unpaid_minutes' => 0,
             'overtime_minutes' => 0, 'rest_overtime_minutes' => 0,
         ];
 
@@ -40,7 +40,7 @@ class PayrollCalculatorTest extends TestCase
     public function every_kind_of_line(): void
     {
         $payslip = $this->payslip(
-            ['absent' => 1, 'unpaid_leave' => 2, 'late_minutes' => 20, 'early_minutes' => 12, 'overtime_minutes' => 120, 'rest_overtime_minutes' => 60],
+            ['absent' => 1, 'unpaid_leave' => 2, 'charged_minutes' => 32, 'unpaid_minutes' => 60, 'overtime_minutes' => 120, 'rest_overtime_minutes' => 60],
             bonuses: [['amount' => 5000, 'reason' => 'Target']], penalties: [['amount' => 1500, 'reason' => 'Tool lost']], advance: 10000,
         );
 
@@ -52,6 +52,7 @@ class PayrollCalculatorTest extends TestCase
             'absence' => -3000,
             'unpaid_leave' => -6000,
             'lateness' => -200, // 32 × 6.25
+            'unpaid_permission' => -375, // 60 × 6.25
             'deduction' => -1500,
             'insurance' => -6300,
             'advance' => -10000,
@@ -72,11 +73,21 @@ class PayrollCalculatorTest extends TestCase
     #[Test]
     public function lines_are_rounded_to_the_nearest_cent_and_always_add_up(): void
     {
-        $payslip = $this->payslip(['late_minutes' => 7, 'overtime_minutes' => 13], basic: 100001);
+        $payslip = $this->payslip(['charged_minutes' => 7, 'overtime_minutes' => 13], basic: 100001);
 
         $this->assertSame(-49, $this->amounts($payslip)['lateness']); // 48.6
         $this->assertSame(135, $this->amounts($payslip)['overtime']); // 135.4
         $this->assertSame($payslip['gross'] - $payslip['deductions'], array_sum(array_column($payslip['lines'], 'amount')));
+    }
+
+    #[Test]
+    public function a_bonus_or_deduction_can_be_working_time(): void
+    {
+        $time = fn (int $minutes) => [['amount' => null, 'minutes' => $minutes, 'reason' => 'x']];
+        $payslip = $this->payslip(bonuses: $time(480), penalties: $time(120));
+
+        $this->assertSame([3000, -750], [$this->amounts($payslip)['bonus'], $this->amounts($payslip)['deduction']]); // a day, and two hours
+        $this->assertSame([480, 'minutes'], [$payslip['lines'][1]['quantity'], $payslip['lines'][1]['unit']]);
     }
 
     #[Test]

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { auth } from '../../auth';
 import { date, leftToRight, money } from '../../format';
 import { t } from '../../kit/i18n';
+import { label } from '../../labels';
 import PieceBar from '../../kit/PieceBar.vue';
 import Fact from '../Fact.vue';
 import Panel from '../Panel.vue';
@@ -31,6 +32,8 @@ const percentLeft = computed(() => (balance.value?.entitled ? (balance.value.lef
                         <bdi v-else>{{ employee.manager?.name ?? '—' }}</bdi>
                     </Fact>
                     <Fact :label="t('fields.shift')" :value="employee.shift.name" />
+                    <Fact :label="t('fields.workMode')" :value="label('workModes', employee.work_mode)" />
+                    <Fact v-if="employee.bank_account" :label="t('fields.bankAccount')"><bdi>{{ employee.bank_name }}</bdi> <span dir="ltr" class="tabular-nums">{{ employee.bank_account }}</span></Fact>
                     <Fact :label="t('fields.phone')"><a v-if="employee.phone" :href="`tel:${employee.phone}`" class="link" dir="ltr">{{ employee.phone }}</a><span v-else>—</span></Fact>
                     <Fact :label="t('fields.email')"><a v-if="employee.email" :href="`mailto:${employee.email}`" class="link">{{ employee.email }}</a><span v-else>—</span></Fact>
                     <Fact v-if="employee.notes" :label="t('fields.notes')" class="sm:col-span-2"><span class="own-direction whitespace-pre-line">{{ employee.notes }}</span></Fact>

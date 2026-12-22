@@ -13,7 +13,9 @@ export function summary(request) {
             return `${label('leaveTypes', request.leave_type)}${t('common.comma')}${t('units.days', { n: request.days })} · ${range}`;
         }
         case 'permission':
-            return `${day} · ${leftToRight(`${request.from_time}–${request.to_time}`)}`;
+            return `${day} · ${leftToRight(`${request.from_time}–${request.to_time}`)}${request.is_paid ? '' : ` · ${t('requests.unpaid')}`}`;
+        case 'punch':
+            return `${day} · ${leftToRight(request.from_time)}`;
         case 'overtime':
             return `${day} · ${duration(request.minutes)}`;
         default:

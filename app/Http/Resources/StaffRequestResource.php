@@ -26,6 +26,7 @@ class StaffRequestResource extends JsonResource
             'days' => $this->days,
             'from_time' => $this->from_time,
             'to_time' => $this->to_time,
+            'is_paid' => $this->is_paid,
             'minutes' => $this->minutes,
             'amount' => $this->amount === null ? null : Money::format($this->amount),
             'instalments' => $this->instalments,

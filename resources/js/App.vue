@@ -21,15 +21,17 @@ const sections = computed(() => {
 
     const main = [link('/', t('nav.home')), link('/requests', t('nav.requests'), awaiting.count)];
     if (auth.employeeId) main.push({ to: me, label: t('nav.me'), current: isMe }, link('/payslips', t('nav.payslips')));
+    main.push(link('/policies', t('nav.policies')));
 
     const groups = [{ links: main }];
     if (auth.leadsTeam) {
         const people = [{ ...link('/employees', t('nav.employees')), current: route.meta.menu === '/employees' && !isMe }];
         const time = [link('/attendance', t('nav.attendance'))];
         if (auth.isHr) {
-            people.push(link('/structure', t('nav.structure')), link('/recruitment', t('nav.recruitment')));
+            people.push(link('/structure', t('nav.structure')), link('/recruitment', t('nav.recruitment')), link('/documents', t('nav.documents')));
             time.push(link('/imports', t('nav.imports')), link('/schedule', t('nav.schedule')));
         }
+        time.push(link('/reports', t('nav.reports')));
         groups.push({ heading: t('nav.people'), links: people }, { heading: t('nav.time'), links: time });
     }
     if (auth.isHr) {
@@ -42,7 +44,7 @@ const sections = computed(() => {
 const commands = computed(() => {
     const go = (text, to, hint) => ({ label: text, hint, run: () => router.push(to) });
     const action = (text, to) => go(text, to, t('kinds.action'));
-    const actions = ['leave', 'permission', 'overtime', 'advance'].map((kind) => action(t(`requests.newKind.${kind}`), `/requests?new=1&kind=${kind}`));
+    const actions = ['leave', 'permission', 'overtime', 'advance', 'punch'].map((kind) => action(t(`requests.newKind.${kind}`), `/requests?new=1&kind=${kind}`));
     if (auth.isHr) {
         actions.push(
             action(t('employees.new'), '/employees?new=1'),
@@ -78,8 +80,8 @@ async function logout() {
 </script>
 
 <template>
-    <!-- The menu layout needs a user, the bare one is for the login page. In between (just signed out, not at /login yet) nothing is drawn. -->
-    <template v-if="auth.user && !route.meta.guest">
+    <!-- The menu layout needs a user, the bare one is for the login and careers pages. In between (just signed out, not at /login yet) nothing is drawn. -->
+    <template v-if="auth.user && !route.meta.guest && !route.meta.public">
         <AppShell :name="t('app.name')" :sections="sections" @find="finder.open()">
             <template #account>
                 <div class="border-t border-line px-2.5 pt-3">
@@ -95,6 +97,6 @@ async function logout() {
         <!-- Outside #app, because an open dialog makes everything in #app inert (see Modal.vue). -->
         <Teleport to="body"><QuickFinder ref="finder" :commands="commands" :search="search" /></Teleport>
     </template>
-    <RouterView v-else-if="route.meta.guest" />
+    <RouterView v-else-if="route.meta.guest || route.meta.public" />
     <ToastHost />
 </template>

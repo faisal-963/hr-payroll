@@ -19,7 +19,7 @@ const shifts = useResource(() => '/shifts');
 const open = ref(false);
 const editing = ref(null);
 const deleting = ref(null);
-const form = useForm({ name: '', starts_at: '08:00', ends_at: '16:00', break_minutes: 30, grace_minutes: 10, work_days: [0, 1, 2, 3, 4] });
+const form = useForm({ name: '', starts_at: '08:00', ends_at: '16:00', break_minutes: 30, grace_minutes: 10, work_days: [0, 1, 2, 3, 4], is_flexible: false, late_steps: [] });
 
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
 /** 0 → "Sun". 1 March 2026 was a Sunday. */
@@ -27,13 +27,15 @@ const dayName = (day, weekday = 'short') => formatDate(`2026-03-0${day + 1}`, { 
 
 function edit(shift = null) {
     editing.value = shift;
-    form.reset(shift ? { ...shift, work_days: [...shift.work_days] } : { work_days: [0, 1, 2, 3, 4] });
+    // Copies, so that typing does not change the row behind the dialog.
+    form.reset(shift ? { ...shift, work_days: [...shift.work_days], late_steps: (shift.late_steps ?? []).map((step) => ({ ...step })) } : { work_days: [0, 1, 2, 3, 4], late_steps: [] });
     open.value = true;
 }
 
 async function save() {
     let saved;
     const ok = await form.submit(async (data) => {
+        data.late_steps = data.is_flexible || !data.late_steps.length ? null : data.late_steps;
         saved = (await (editing.value ? api.put(`/shifts/${editing.value.id}`, data) : api.post('/shifts', data))).data;
     });
     if (!ok) return;
@@ -65,14 +67,17 @@ async function save() {
                 <tbody>
                     <tr v-for="shift in shifts.data" :key="shift.id" :class="{ land: isLanded('shifts', shift.id) }">
                         <td class="font-semibold"><bdi>{{ shift.name }}</bdi></td>
-                        <td>{{ leftToRight(`${shift.starts_at}–${shift.ends_at}`) }} <span class="text-soft">{{ duration(shift.net_minutes) }}</span></td>
+                        <td>{{ leftToRight(`${shift.starts_at}–${shift.ends_at}`) }} <span class="block text-sm text-soft">{{ duration(shift.net_minutes) }}</span><span v-if="shift.is_flexible" class="block text-sm text-soft">{{ t('shifts.flexible') }}</span></td>
                         <td>
                             <span class="pieces" :aria-label="shift.work_days.map((day) => dayName(day, 'long')).join(t('common.comma'))" role="img">
                                 <span v-for="day in DAYS" :key="day" class="px-1.5 text-sm" :class="shift.work_days.includes(day) ? 'bg-piece text-on-piece' : 'hatch text-soft'">{{ dayName(day) }}</span>
                             </span>
                         </td>
                         <td class="text-soft">{{ duration(shift.break_minutes) }}</td>
-                        <td class="text-soft">{{ duration(shift.grace_minutes) }}</td>
+                        <td class="text-soft">
+                            {{ duration(shift.grace_minutes) }}
+                            <span v-for="step in shift.late_steps" :key="step.after" class="block text-sm">{{ t('shifts.step', { after: duration(step.after), minutes: duration(step.minutes) }) }}</span>
+                        </td>
                         <td class="num">{{ shift.employees }}</td>
                         <td class="text-end">
                             <button class="row-action" @click="edit(shift)">{{ t('common.edit') }}</button>
@@ -107,6 +112,21 @@ async function save() {
                     <label v-for="day in DAYS" :key="day" class="flex items-center gap-1.5 bg-paper px-2.5 py-1.5"><input v-model="form.fields.work_days" type="checkbox" :value="day" class="size-4 accent-act" /> {{ dayName(day) }}</label>
                 </div>
                 <p v-if="form.errors.work_days" class="mt-1 text-sm text-danger" role="alert">{{ form.errors.work_days[0] }}</p>
+            </fieldset>
+            <label class="flex items-start gap-2 sm:col-span-2">
+                <input v-model="form.fields.is_flexible" type="checkbox" class="mt-1 size-4 accent-act" />
+                <span>{{ t('shifts.flexible') }} <span class="block text-sm text-soft">{{ t('shifts.flexibleHint') }}</span></span>
+            </label>
+            <fieldset v-if="!form.fields.is_flexible" class="sm:col-span-2">
+                <legend class="font-semibold">{{ t('shifts.steps') }} <span class="font-normal text-soft">{{ t('common.optional') }}</span></legend>
+                <p class="mb-2 text-sm text-soft">{{ t('shifts.stepsHint') }}</p>
+                <div v-for="(step, i) in form.fields.late_steps" :key="i" class="mb-1 flex flex-wrap items-center gap-2 bg-paper p-2">
+                    <label class="flex items-center gap-2">{{ t('shifts.after') }} <input v-model.number="step.after" type="number" min="1" max="960" class="input w-20!" required /></label>
+                    <label class="flex items-center gap-2">{{ t('shifts.takesOff') }} <input v-model.number="step.minutes" type="number" min="0" max="960" class="input w-20!" required /></label>
+                    <button type="button" class="row-action-danger ms-auto" @click="form.fields.late_steps.splice(i, 1)">{{ t('common.delete') }}</button>
+                    <p v-if="form.errors[`late_steps.${i}.after`]" class="w-full text-sm text-danger" role="alert">{{ form.errors[`late_steps.${i}.after`][0] }}</p>
+                </div>
+                <button v-if="form.fields.late_steps.length < 6" type="button" class="btn-secondary btn-small" @click="form.fields.late_steps.push({ after: 30, minutes: 60 })">{{ t('shifts.addStep') }}</button>
             </fieldset>
             <FormActions class="sm:col-span-2" :saving="form.saving" @cancel="open = false" />
         </form>

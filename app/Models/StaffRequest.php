@@ -12,16 +12,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Something a person asks for and somebody else decides on: leave, a permission, overtime or an advance. */
+/** Something a person asks for and somebody else decides on: leave, a permission, overtime, an advance or a fingerprint that is missing. */
 #[Fillable([
-    'employee_id', 'kind', 'status', 'leave_type', 'starts_on', 'ends_on', 'days', 'from_time', 'to_time', 'minutes',
+    'employee_id', 'kind', 'status', 'leave_type', 'starts_on', 'ends_on', 'days', 'from_time', 'to_time', 'is_paid', 'minutes',
     'amount', 'instalments', 'reason', 'decided_by', 'decided_at', 'decision_note',
 ])]
 class StaffRequest extends Model
 {
     protected $table = 'requests'; // "Request" itself would clash with Laravel's HTTP request
 
-    protected $attributes = ['status' => 'pending'];
+    protected $attributes = ['status' => 'pending', 'is_paid' => true];
 
     protected function casts(): array
     {
@@ -33,6 +33,7 @@ class StaffRequest extends Model
             'ends_on' => Day::class,
             'decided_at' => 'datetime',
             'amount' => 'integer',
+            'is_paid' => 'boolean',
         ];
     }
 

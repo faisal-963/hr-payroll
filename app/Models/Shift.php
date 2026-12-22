@@ -2,17 +2,20 @@
 
 namespace App\Models;
 
+use App\Services\Attendance\ShiftRules;
 use App\Support\Clock;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'starts_at', 'ends_at', 'break_minutes', 'grace_minutes', 'work_days'])]
+#[Fillable(['name', 'starts_at', 'ends_at', 'break_minutes', 'grace_minutes', 'work_days', 'is_flexible', 'late_steps'])]
 class Shift extends Model
 {
+    protected $attributes = ['is_flexible' => false];
+
     protected function casts(): array
     {
-        return ['work_days' => 'array'];
+        return ['work_days' => 'array', 'is_flexible' => 'boolean', 'late_steps' => 'array'];
     }
 
     public function employees(): HasMany
@@ -32,6 +35,11 @@ class Shift extends Model
         $end = Clock::minutes($this->ends_at);
 
         return $end > $this->start() ? $end : $end + Clock::DAY;
+    }
+
+    public function rules(): ShiftRules
+    {
+        return new ShiftRules($this->start(), $this->end(), $this->break_minutes, $this->grace_minutes, $this->is_flexible, $this->late_steps ?? []);
     }
 
     /** Working time without the break. */

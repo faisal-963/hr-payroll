@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Enums\DayStatus;
 use App\Services\Attendance\DayCalculator;
 use App\Services\Attendance\DayResult;
+use App\Services\Attendance\ShiftRules;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -12,9 +13,9 @@ use PHPUnit\Framework\TestCase;
 /** The shift here is 09:00–17:00 (540–1020) with 30 minutes of break and 10 of grace, unless a test says otherwise. */
 class DayCalculatorTest extends TestCase
 {
-    private function day(array $punches, array $permissions = [], int $overtime = 0, ?DayStatus $off = null): DayResult
+    private function day(array $punches, array $permissions = [], int $overtime = 0, ?DayStatus $off = null, array $unpaid = [], bool $flexible = false, array $steps = []): DayResult
     {
-        return (new DayCalculator)->calculate(540, 1020, 30, 10, $punches, $permissions, $overtime, $off);
+        return (new DayCalculator)->calculate(new ShiftRules(540, 1020, 30, 10, $flexible, $steps), $punches, $permissions, $unpaid, $overtime, $off);
     }
 
     #[Test]
@@ -51,7 +52,7 @@ class DayCalculatorTest extends TestCase
     {
         $day = $this->day([$in, $out]);
 
-        $this->assertSame([$late, $early], [$day->late, $day->early]);
+        $this->assertSame([$late, $early, $late + $early], [$day->late, $day->early, $day->charged]);
     }
 
     #[Test]
@@ -86,8 +87,53 @@ class DayCalculatorTest extends TestCase
     #[Test]
     public function a_night_shift_goes_past_midnight(): void
     {
-        $day = (new DayCalculator)->calculate(1320, 1800, 0, 10, [1335, 1790]); // 22:15 to 05:50
+        $day = (new DayCalculator)->calculate(new ShiftRules(1320, 1800, grace: 10), [1335, 1790]); // 22:15 to 05:50
 
         $this->assertSame([15, 10, 455], [$day->late, $day->early, $day->worked]);
+    }
+
+    #[Test]
+    public function a_shift_can_price_lateness_in_steps(): void
+    {
+        $cost = fn (int $in) => $this->day([$in, 1020], steps: [['after' => 60, 'minutes' => 240], ['after' => 15, 'minutes' => 60]])->charged;
+
+        $this->assertSame([0, 12, 15, 60, 60, 240], array_map($cost, [550, 552, 555, 556, 600, 601])); // the first step starts after 15 minutes
+        $this->assertSame(61, $this->day([601, 1020], steps: [['after' => 60, 'minutes' => 240]])->late); // what is shown stays the real delay
+        $this->assertSame(450, $this->day([601, 1020], steps: [['after' => 60, 'minutes' => 900]])->charged); // never more than the day
+    }
+
+    #[Test]
+    public function in_a_flexible_shift_only_the_hours_count(): void
+    {
+        $flexible = fn (array $punches, array $permissions = []) => $this->day($punches, $permissions, overtime: 60, flexible: true);
+
+        $day = $flexible([660, 1140]); // 11:00 to 19:00
+        $this->assertSame([0, 0, 0, 450], [$day->late, $day->early, $day->extra, $day->worked]);
+        $this->assertSame([0, 60], [$flexible([660, 1080])->late, $flexible([660, 1080])->early]); // one hour short
+        $this->assertSame(0, $flexible([660, 1080], [[540, 600]])->early); // with permission
+        $this->assertSame([90, 60], [$flexible([540, 1110])->extra, $flexible([540, 1110])->overtime]);
+    }
+
+    #[Test]
+    public function an_unpaid_permission_is_not_late_but_taken_off(): void
+    {
+        $day = $this->day([660, 1020], [[540, 660]], unpaid: [[540, 660]]);
+        $this->assertSame([0, 0, 120], [$day->late, $day->charged, $day->unpaid]);
+
+        // Together never more than the day.
+        $day = $this->day([540, 700], [[540, 700]], unpaid: [[540, 700]]);
+        $this->assertSame([320, 130], [$day->charged, $day->unpaid]);
+    }
+
+    #[Test]
+    public function a_day_from_home_counts_as_agreed(): void
+    {
+        $shift = new ShiftRules(540, 1020, 30);
+        $calculator = new DayCalculator;
+
+        $this->assertEquals(new DayResult(DayStatus::Present, worked: 510, extra: 60, overtime: 60), $calculator->trusted($shift, approvedOvertime: 60));
+        $this->assertSame(120, $calculator->trusted($shift, [[540, 660]])->unpaid);
+        $this->assertEquals(new DayResult(DayStatus::Rest), $calculator->trusted($shift, off: DayStatus::Rest));
+        $this->assertEquals(new DayResult(DayStatus::Leave), $calculator->trusted($shift, approvedOvertime: 60, off: DayStatus::Leave));
     }
 }

@@ -54,7 +54,7 @@ watch(
         if (!open) return hide();
         show();
         await nextTick();
-        body.value?.querySelector('input:not([disabled]), select:not([disabled]), textarea, button')?.focus();
+        body.value?.querySelector('input:checked, input:not([disabled], [type="radio"]), select:not([disabled]), textarea, button')?.focus();
     },
     { immediate: true },
 );

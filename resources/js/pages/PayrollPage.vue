@@ -2,14 +2,17 @@
 import { computed, ref } from 'vue';
 import { api } from '../api';
 import { auth } from '../auth';
-import { longMonth, money } from '../format';
+import { date, longMonth, money, toDateInput } from '../format';
 import { t } from '../kit/i18n';
 import PieceStats from '../kit/PieceStats.vue';
 import { toast } from '../toast';
+import { useForm } from '../composables/useForm';
 import { useResource } from '../composables/useResource';
 import Badge from '../components/Badge.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import DetailSkeleton from '../components/DetailSkeleton.vue';
+import FormActions from '../components/FormActions.vue';
+import FormField from '../components/FormField.vue';
 import LoadError from '../components/LoadError.vue';
 import Modal from '../components/Modal.vue';
 import PageHeader from '../components/PageHeader.vue';
@@ -27,6 +30,8 @@ const shown = ref(null); // the payslip in the dialog
 const closing = ref(false);
 const reopening = ref(false);
 const downloading = ref(false);
+const paying = ref(false);
+const payment = useForm({ paid_on: '' });
 
 const rows = computed(() => {
     const term = search.value.toLowerCase();
@@ -38,6 +43,13 @@ const stats = computed(() => [
     { label: t('payslip.deductions'), value: payroll.data && money(payroll.data.totals.deductions) },
     { label: t('nav.employees'), value: payroll.data?.payslips.length },
 ]);
+
+async function savePayment(day) {
+    if (!(await payment.submit(() => api.put(`/payrolls/${props.month}/paid`, { paid_on: day })))) return;
+    toast.success(t(day ? 'payroll.paidSaved' : 'payroll.paidRemoved'));
+    paying.value = false;
+    payroll.load();
+}
 
 async function download(url, filename) {
     downloading.value = true;
@@ -55,11 +67,13 @@ async function download(url, filename) {
     <LoadError v-if="payroll.error" :error="payroll.error" what="payroll" @retry="payroll.load" />
     <DetailSkeleton v-else-if="!payroll.data" />
     <template v-else>
-        <PageHeader :title="longMonth(month)" :subtitle="payroll.data.status === 'open' ? t('payroll.openText') : t('payroll.closedText')">
+        <PageHeader :title="longMonth(month)" :subtitle="{ open: t('payroll.openText'), closed: t('payroll.closedText'), paid: t('payroll.paidText', { date: date(payroll.data.paid_on) }) }[payroll.data.status]">
             <div class="flex flex-wrap items-center gap-2">
                 <StatusBadge of="monthStatuses" :value="payroll.data.status" />
                 <button class="btn-secondary" :disabled="downloading" @click="download(`/payrolls/${month}/export`, `payroll-${month}.csv`)">{{ t('payroll.export') }}</button>
                 <button v-if="payroll.data.can_reopen" class="btn-secondary" @click="reopening = true">{{ t('payroll.reopen') }}</button>
+                <button v-if="payroll.data.status === 'closed'" class="btn" @click="(payment.reset({ paid_on: toDateInput(new Date()) }), (paying = true))">{{ t('payroll.markPaid') }}</button>
+                <button v-if="payroll.data.status === 'paid'" class="btn-secondary" :disabled="payment.saving" @click="savePayment(null)">{{ t('payroll.notPaid') }}</button>
                 <button v-if="payroll.data.can_close" class="btn" @click="closing = true">{{ t('payroll.close') }}</button>
             </div>
         </PageHeader>
@@ -112,6 +126,14 @@ async function download(url, filename) {
             <p class="mb-3 text-soft">{{ shown.profile.position }} · {{ longMonth(month) }}</p>
             <PayslipLines :payslip="shown" />
             <p class="mt-4 text-end"><RouterLink :to="`/employees/${shown.employee_id}?tab=attendance&month=${month}`" class="link">{{ t('payroll.toAttendance') }}</RouterLink></p>
+        </Modal>
+        <Modal :open="paying" :title="t('payroll.markPaid')" @close="paying = false">
+            <form class="space-y-4" @submit.prevent="savePayment(payment.fields.paid_on)">
+                <FormField :label="t('payroll.paidOn')" name="paid_on" :errors="payment.errors" :hint="t('payroll.paidHint')">
+                    <input v-model="payment.fields.paid_on" type="date" :max="toDateInput(new Date())" class="input" required />
+                </FormField>
+                <FormActions :saving="payment.saving" @cancel="paying = false" />
+            </form>
         </Modal>
         <ConfirmDialog
             :open="closing"

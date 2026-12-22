@@ -3,11 +3,15 @@
 use App\Http\Controllers\Api\AdjustmentController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CareersController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\PayrollController;
+use App\Http\Controllers\Api\PolicyController;
 use App\Http\Controllers\Api\PunchImportController;
 use App\Http\Controllers\Api\RecruitmentController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\StaffRequestController;
@@ -16,6 +20,10 @@ use App\Support\Month;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+
+// The careers page, for people who do not work here yet.
+Route::get('/careers', [CareersController::class, 'index'])->middleware('throttle:60,1,careers');
+Route::post('/careers/{vacancy}', [CareersController::class, 'apply'])->middleware('throttle:5,1,apply'); // the last word gives it a counter of its own
 
 // Everything below needs a valid token of an active user.
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
@@ -31,6 +39,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/employees/{employee}/attendance', [AttendanceController::class, 'show'])->middleware('can:see,employee');
     Route::get('/attendance', [AttendanceController::class, 'index']);
     Route::get('/holidays', [ScheduleController::class, 'holidays']);
+    Route::get('/policies', [PolicyController::class, 'index']);
+    Route::get('/reports/leave', [ReportController::class, 'leave']);
+    Route::get('/documents/{document}/file', [DocumentController::class, 'file']);
 
     Route::controller(StaffRequestController::class)->prefix('requests')->group(function () {
         Route::get('/', 'index');
@@ -55,10 +66,26 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
             Route::put('/employees/{employee}/account', 'saveAccount');
             Route::put('/employees/{employee}/salary', 'saveSalary');
             Route::delete('/salaries/{salary}', 'destroySalary');
-            Route::post('/employees/{employee}/documents', 'storeDocument');
-            Route::put('/documents/{document}', 'updateDocument');
-            Route::delete('/documents/{document}', 'destroyDocument');
         });
+
+        Route::controller(DocumentController::class)->group(function () {
+            Route::post('/employees/{employee}/documents', 'store');
+            Route::post('/documents/{document}', 'update'); // POST, because PHP does not read a file from a PUT
+            Route::delete('/documents/{document}', 'destroy');
+            Route::get('/documents/checklist', 'checklist');
+            Route::get('/document-types', 'types');
+            Route::post('/document-types', 'storeType');
+            Route::put('/document-types/{type}', 'updateType');
+            Route::delete('/document-types/{type}', 'destroyType');
+        });
+
+        Route::controller(PolicyController::class)->prefix('policies')->group(function () {
+            Route::post('/', 'store');
+            Route::put('/{policy}', 'update');
+            Route::delete('/{policy}', 'destroy');
+        });
+
+        Route::get('/reports/advances', [ReportController::class, 'advances']);
 
         Route::controller(StructureController::class)->group(function () {
             Route::get('/structure', 'show');
@@ -104,6 +131,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
             Route::get('/{month}', 'show');
             Route::post('/{month}/close', 'close');
             Route::post('/{month}/reopen', 'reopen');
+            Route::put('/{month}/paid', 'paid');
             Route::get('/{month}/export', 'export');
         });
 
@@ -116,6 +144,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
             Route::post('/vacancies/{vacancy}/candidates', 'storeCandidate');
             Route::put('/candidates/{candidate}', 'updateCandidate');
             Route::patch('/candidates/{candidate}/stage', 'moveCandidate');
+            Route::get('/candidates/{candidate}/cv', 'cv');
             Route::post('/candidates/{candidate}/hire', 'hire');
             Route::delete('/candidates/{candidate}', 'destroyCandidate');
         });

@@ -14,15 +14,16 @@ const oneOf = (allowed) => (route) => ({ tab: allowed.includes(route.query.tab) 
 
 /**
  * `props` hands URL parts to the page as props, so pages do not read the route themselves.
- * meta.title: the text key of the browser tab, translated in App.vue. meta.menu: the sidebar link to highlight. meta.allowed: who may open the page.
+ * meta.title: the text key of the browser tab, translated in App.vue. meta.menu: the sidebar link to highlight. meta.allowed: who may open the page. meta.public: open without signing in.
  * Pages that only HR or managers open are loaded when they are needed, so everybody else downloads less.
  */
 const router = createRouter({
     history: createWebHistory(),
     routes: [
         { path: '/login', name: 'login', component: LoginPage, meta: { guest: true, title: 'titles.login' } },
+        { path: '/careers', component: () => import('./pages/CareersPage.vue'), meta: { public: true, title: 'careers.title' } },
         { path: '/', component: DashboardPage, meta: { title: 'nav.home', menu: '/' } },
-        { path: '/requests', component: RequestsPage, props: (route) => ({ tab: route.query.tab, kind: route.query.kind }), meta: { title: 'nav.requests', menu: '/requests' } },
+        { path: '/requests', component: RequestsPage, props: ({ query }) => ({ tab: query.tab, kind: query.kind, day: query.day, time: query.time }), meta: { title: 'nav.requests', menu: '/requests' } },
         { path: '/payslips', component: () => import('./pages/PayslipsPage.vue'), meta: { title: 'nav.payslips', menu: '/payslips' } },
         {
             path: '/employees/:id(\\d+)',
@@ -39,6 +40,9 @@ const router = createRouter({
             meta: { title: 'nav.attendance', menu: '/attendance', allowed: lead },
         },
 
+        { path: '/policies', component: () => import('./pages/PoliciesPage.vue'), meta: { title: 'nav.policies', menu: '/policies' } },
+        { path: '/reports', component: () => import('./pages/ReportsPage.vue'), props: (route) => ({ tab: route.query.tab }), meta: { title: 'nav.reports', menu: '/reports', allowed: lead } },
+        { path: '/documents', component: () => import('./pages/DocumentsPage.vue'), props: oneOf(['checklist', 'types']), meta: { title: 'nav.documents', menu: '/documents', allowed: hr } },
         { path: '/structure', component: () => import('./pages/StructurePage.vue'), props: oneOf(['departments', 'people']), meta: { title: 'nav.structure', menu: '/structure', allowed: hr } },
         { path: '/recruitment', component: () => import('./pages/RecruitmentPage.vue'), meta: { title: 'nav.recruitment', menu: '/recruitment', allowed: hr } },
         { path: '/recruitment/:id(\\d+)', component: () => import('./pages/VacancyPage.vue'), props: true, meta: { title: 'titles.vacancy', menu: '/recruitment', allowed: hr } },
@@ -55,8 +59,9 @@ const router = createRouter({
     scrollBehavior: (to, from, savedPosition) => (to.path === from.path ? undefined : (savedPosition ?? { top: 0 })),
 });
 
-// Every page except the login page needs a token; some also need a role.
+// Every page except the login and careers pages needs a token; some also need a role.
 router.beforeEach(async (to) => {
+    if (to.meta.public) return true;
     if (to.meta.guest) return auth.isLoggedIn ? '/' : true;
     const login = { name: 'login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } };
     if (!auth.isLoggedIn) return login;

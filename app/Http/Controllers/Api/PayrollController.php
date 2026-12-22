@@ -31,7 +31,7 @@ class PayrollController extends Controller
         $closed = Payroll::with('closer')->withCount('payslips')->withSum('payslips', 'net')->orderByDesc('month')->get()
             ->map(fn (Payroll $payroll) => [
                 'month' => $payroll->month,
-                'status' => 'closed',
+                'status' => $payroll->paid_on ? 'paid' : 'closed',
                 'employees' => $payroll->payslips_count,
                 'net' => Money::format((int) $payroll->payslips_sum_net),
                 'closed_by' => $payroll->closer?->name,
@@ -48,9 +48,14 @@ class PayrollController extends Controller
 
         return response()->json(['data' => [
             'month' => $month,
-            'status' => $payroll ? 'closed' : 'open',
+            'status' => match (true) {
+                $payroll === null => 'open',
+                $payroll->paid_on === null => 'closed',
+                default => 'paid',
+            },
+            'paid_on' => $payroll?->paid_on?->toDateString(),
             'can_close' => ! $payroll && $month === $next && $month < Month::current(),
-            'can_reopen' => $payroll !== null && $month === Payroll::lastClosed(),
+            'can_reopen' => $payroll !== null && $payroll->paid_on === null && $month === Payroll::lastClosed(),
             'next_to_close' => $next,
             'totals' => array_map(fn (string $field) => Money::format($payslips->sum($field)), ['gross' => 'gross', 'deductions' => 'deductions', 'net' => 'net']),
             'incomplete' => $payslips->sum(fn (Payslip $payslip) => $payslip->attendance['incomplete']),
@@ -72,6 +77,15 @@ class PayrollController extends Controller
         return $this->show($month);
     }
 
+    /** Records the day the salaries were handed out; without a day it takes that back. */
+    public function paid(Request $request, string $month): JsonResponse
+    {
+        $data = $request->validate(['paid_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today']]);
+        $this->payroll->markPaid($month, $data['paid_on'] ?? null);
+
+        return $this->show($month);
+    }
+
     /** For the bank or the accountant. The BOM tells Excel that it is UTF-8, or Arabic names turn into symbols. */
     public function export(string $month): StreamedResponse
     {
@@ -80,12 +94,12 @@ class PayrollController extends Controller
         return response()->streamDownload(function () use ($payslips) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, array_map(fn (string $key) => __("messages.pdf.{$key}"), ['code', 'name', 'department', 'position', 'gross', 'deductions', 'net']), escape: '');
+            fputcsv($out, array_map(fn (string $key) => __("messages.pdf.{$key}"), ['code', 'name', 'department', 'position', 'bank_name', 'bank_account', 'gross', 'deductions', 'net']), escape: '');
             foreach ($payslips as $payslip) {
                 // Excel runs a cell that starts with one of these as a formula.
                 $texts = array_map(
                     fn (string $text) => preg_match('/^[=+\-@\t\r]/', $text) ? "'{$text}" : $text,
-                    [$payslip->profile['code'], $payslip->profile['name'], $payslip->profile['department'], $payslip->profile['position']],
+                    array_map(fn (string $key) => (string) ($payslip->profile[$key] ?? ''), ['code', 'name', 'department', 'position', 'bank_name', 'bank_account']),
                 );
                 fputcsv($out, [...$texts, ...array_map(Money::format(...), [$payslip->gross, $payslip->deductions, $payslip->net])], escape: '');
             }

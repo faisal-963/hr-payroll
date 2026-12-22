@@ -1,10 +1,10 @@
 # HR & Payroll
 
-People, attendance, leave and salaries in one place: fingerprint files go in, and payslips come out. Laravel 13 REST API with a Vue 3 single-page app, in English and Arabic.
+People, attendance, leave and salaries in one place: fingerprint files go in, and payslips come out. Laravel REST API with a Vue.js single-page app, in English and Arabic.
 
 Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business systems that are accurate, fast and easy to use. The company, its people and all figures in the demo are fictional.
 
-**Stack:** PHP 8.4, Laravel 13, Sanctum, Vue 3 + Vue Router + Tailwind CSS (Vite), mPDF, PHPUnit 12, SQLite or MySQL 8, Docker, GitHub Actions.
+**Stack:** PHP 8.4, Laravel, Sanctum, Vue.js + Vue Router + Tailwind CSS (Vite), mPDF, PHPUnit 12, SQLite or MySQL 8, Docker, GitHub Actions.
 
 ![A month of attendance](docs/screenshots/attendance.jpg)
 
@@ -231,4 +231,4 @@ The suite runs on in-memory SQLite; GitHub Actions is set up to run it on MySQL 
 
 ## License
 
-[MIT](LICENSE). The IBM Plex fonts in `resources/fonts` have their own license, in the same folder.
+Copyright (c) 2026 Faisal Al-Atasi. [All rights reserved](LICENSE): the code is here to read, not to reuse. The IBM Plex fonts in `resources/fonts` have their own license, in the same folder.

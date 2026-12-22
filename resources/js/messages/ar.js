@@ -1,0 +1,191 @@
+/** النصوص العربية، بنفس مفاتيح en.js. Arabic counts have up to six forms: zero, one, two, few (3–10), many (11–99), other. */
+export default {
+    app: { name: 'الموارد البشرية والرواتب', about: 'الموظفون والدوام والإجازات والرواتب في مكان واحد.' },
+
+    nav: {
+        home: 'الرئيسية', requests: 'الطلبات', me: 'ملفي', payslips: 'قسائم راتبي',
+        people: 'شؤون الموظفين', employees: 'الموظفون', structure: 'الهيكل التنظيمي', recruitment: 'التوظيف',
+        time: 'الدوام', attendance: 'سجل الدوام', imports: 'ملفات البصمة', schedule: 'الورديات والعطل',
+        pay: 'الرواتب', payroll: 'مسير الرواتب', adjustments: 'المكافآت والحسومات', settings: 'الإعدادات', signOut: 'تسجيل الخروج',
+    },
+    titles: { login: 'تسجيل الدخول', employee: 'موظف', vacancy: 'شاغر', forbidden: 'لا تملك صلاحية' },
+    kinds: { page: 'صفحة', action: 'إجراء', employee: 'موظف' },
+
+    roles: { hr: 'الموارد البشرية', manager: 'مدير', employee: 'موظف' },
+    requestKinds: { leave: 'إجازة', permission: 'إذن', overtime: 'عمل إضافي', advance: 'سلفة' },
+    requestStatuses: { pending: 'قيد الانتظار', approved: 'مقبول', rejected: 'مرفوض', cancelled: 'ملغى' },
+    leaveTypes: { annual: 'سنوية', sick: 'مرضية', special: 'خاصة', unpaid: 'غير مدفوعة' },
+    documentTypes: { contract: 'عقد العمل', identity: 'الهوية', passport: 'جواز السفر', residency: 'الإقامة', health_card: 'البطاقة الصحية', license: 'رخصة القيادة', other: 'وثيقة أخرى' },
+    adjustmentKinds: { bonus: 'مكافأة', deduction: 'حسم' },
+    stages: { applied: 'متقدّم', interview: 'مقابلة', offer: 'عرض عمل', hired: 'تم التوظيف', rejected: 'مرفوض' },
+    monthStatuses: { open: 'مفتوح', closed: 'مغلق' },
+    dayStatuses: {
+        present: 'حاضر', absent: 'غائب', incomplete: 'بصمة واحدة', leave: 'إجازة', holiday: 'عطلة رسمية', rest: 'يوم راحة', working: 'على رأس العمل', upcoming: 'لم يبدأ بعد', not_employed: 'خارج مدة العمل',
+    },
+
+    common: {
+        save: 'حفظ', saving: 'جارٍ الحفظ…', cancel: 'إلغاء', close: 'إغلاق', edit: 'تعديل', delete: 'حذف', working: 'جارٍ التنفيذ…', optional: '(اختياري)',
+        loading: 'جارٍ التحميل', tryAgain: 'إعادة المحاولة', actions: 'الإجراءات', dismiss: 'إخفاء', areYouSure: 'هل أنت متأكد؟', views: 'طرق العرض', gotIt: 'فهمت', comma: '، ', choose: 'اختر…',
+    },
+    units: {
+        minutes: '{minutes} د', hours: '{hours} س', both: '{hours} س {minutes} د',
+        days: { zero: '0 يوم', one: 'يوم واحد', two: 'يومان', few: '{n} أيام', many: '{n} يوماً', other: '{n} يوم' },
+    },
+    months: { previous: 'الشهر السابق', next: 'الشهر التالي' },
+    fields: {
+        name: 'الاسم', type: 'النوع', email: 'البريد الإلكتروني', phone: 'رقم الهاتف', notes: 'ملاحظات', status: 'الحالة', password: 'كلمة المرور', role: 'الصلاحية', number: 'الرقم', reason: 'السبب', amount: 'المبلغ',
+        code: 'الرقم الوظيفي', position: 'الوظيفة', department: 'القسم', manager: 'المدير', shift: 'الوردية', employee: 'الموظف', title: 'المسمى الوظيفي', description: 'الوصف',
+        hiredOn: 'تاريخ المباشرة', leftOn: 'آخر يوم عمل', annualLeave: 'الإجازة السنوية (أيام)', basic: 'الراتب الأساسي', allowances: 'البدلات', expiresOn: 'تاريخ الانتهاء',
+        day: 'اليوم', date: 'التاريخ', month: 'الشهر', time: 'التاريخ والوقت', from: 'من', to: 'إلى', duration: 'المدة', firstDay: 'أول يوم', lastDay: 'آخر يوم', firstMonth: 'أول شهر', instalments: 'عدد الأقساط', leaveType: 'نوع الإجازة',
+        source: 'المصدر', interview: 'موعد المقابلة', expectedSalary: 'الراتب المتوقع', file: 'الملف',
+    },
+    pager: { range: '{range} من {total}', previous: 'السابق', next: 'التالي', label: 'الصفحات' },
+
+    errors: {
+        forbidden: 'لا تملك صلاحية هذا الإجراء.',
+        notFound: 'غير موجود. ربما تم حذفه.',
+        tooMany: 'محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.',
+        signInAgain: 'يرجى تسجيل الدخول من جديد.',
+        server: 'حدث خطأ في الخادم. يرجى إعادة المحاولة.',
+        offline: 'تعذّر الاتصال بالخادم. تحقق من اتصالك ثم أعد المحاولة.',
+        failed: 'فشل الطلب ({status}).',
+        nothingHere: 'لا يوجد شيء هنا',
+        load: {
+            page: 'تعذّر تحميل الصفحة', employees: 'تعذّر تحميل الموظفين', employee: 'تعذّر تحميل بيانات الموظف', attendance: 'تعذّر تحميل سجل الدوام',
+            requests: 'تعذّر تحميل الطلبات', awaiting: 'تعذّر تحميل الطلبات', payroll: 'تعذّر تحميل الرواتب',
+        },
+    },
+    empty: { employees: 'لا يوجد موظفون بعد. أضف أول موظف.', requests: 'لا توجد طلبات بعد.', awaiting: 'لا يوجد طلب بانتظارك.', filtered: 'لا توجد نتائج. جرّب بحثاً أو تصفية أخرى.' },
+
+    login: {
+        hint: 'سجّل الدخول، أو جرّب التطبيق بأحد الأدوار أدناه.', submit: 'تسجيل الدخول', submitting: 'جارٍ الدخول…', demo: 'جرّبه بدور',
+        roles: { hr: 'الموارد البشرية', manager: 'مدير', employee: 'موظف' },
+        notes: { hr: 'يرى كل شيء ويديره', manager: 'يبتّ في طلبات فريقه', employee: 'يرى ملفه فقط' },
+    },
+    forbidden: { title: 'لا تملك صلاحية فتح هذه الصفحة', text: 'أنت مسجّل باسم {name} ({role}). هذه الصفحة تتطلب دوراً آخر.', back: 'العودة إلى الرئيسية' },
+
+    home: {
+        morning: 'صباح الخير، {name}', afternoon: 'مساء الخير، {name}', evening: 'مساء الخير، {name}',
+        hint: 'اضغط Ctrl K في أي مكان للانتقال إلى صفحة أو إجراء أو موظف.',
+        here: 'الحاضرون اليوم', of: 'من أصل {count}', late: 'متأخرون', missing: 'لم يحضر', leave: 'في إجازة', awaiting: 'بانتظارك',
+        awaitingTitle: 'طلبات بانتظارك', myRequests: 'طلباتي', away: 'المتأخرون والغائبون اليوم', allHere: 'الجميع في الموعد.', lateBy: 'تأخر {time}',
+        toFix: 'بصمات تحتاج إلى تصحيح', nothingToFix: 'لا يوجد ما يحتاج إلى تصحيح.', onlyOne: 'بصمة واحدة {time}', more: 'و{count} غيرها',
+        documents: 'وثائق تنتهي قريباً', noDocuments: 'لا توجد وثائق تنتهي قريباً.', interviews: 'مقابلات هذا الأسبوع', noInterviews: 'لا توجد مقابلات هذا الأسبوع.',
+        canClose: 'رواتب {month} جاهزة للإغلاق.',
+    },
+    mine: { title: 'ملخّصي', today: 'اليوم', late: 'التأخير هذا الشهر', balance: 'رصيد الإجازة السنوية', pending: '{days} قيد الانتظار', payslip: 'صافي راتب {month}', noPayslip: 'صافي الراتب' },
+
+    employees: {
+        new: 'موظف جديد', editTitle: 'تعديل {name}', subtitle: 'كل العاملين في الشركة.', subtitleLead: 'أنت وفريقك.',
+        search: 'الاسم أو الرقم أو الوظيفة…', searchName: 'الاسم أو الرقم…', allDepartments: 'كل الأقسام', showLeft: 'الموظفون السابقون',
+        created: 'تمت إضافة {name}.', updated: 'تم حفظ بيانات {name}.', deleted: 'تم حذف {name}.', deleteTitle: 'حذف موظف',
+        deleteText: 'هل تريد حذف {name}؟ الحذف لمن أُدخل بالخطأ فقط. أما من يترك العمل فأدخل له آخر يوم عمل.',
+        codeHint: 'نفس الرقم على جهاز البصمة', leftHint: 'يُغلق الحساب بعد هذا اليوم', noManager: 'بلا مدير', notHere: 'موظف سابق', owed: 'المتبقي من السلف',
+        tabs: { info: 'البيانات', attendance: 'الدوام', requests: 'الطلبات' },
+    },
+    balance: { title: 'الإجازة السنوية {year}', of: 'بقي {left} من أصل {all}', detail: 'المستحق {entitled} · المستخدم {used} · قيد الانتظار {pending}' },
+    salary: {
+        title: 'الراتب', change: 'تعديل الراتب', from: 'من {month}', legend: 'الأساسي + البدلات، شهرياً بعملة {currency}', saved: 'تم حفظ الراتب.', fromMonth: 'اعتباراً من شهر', fromHint: 'الأشهر السابقة تحتفظ بالراتب القديم',
+        deleteTitle: 'حذف راتب', deleteText: 'هل تريد حذف الراتب المعتمد من {month}؟ سيعود الراتب السابق.',
+    },
+    documents: {
+        title: 'الوثائق', new: 'وثيقة جديدة', edit: 'تعديل الوثيقة', empty: 'لا توجد وثائق بعد.', saved: 'تم حفظ الوثيقة.', expired: 'منتهية', today: 'تنتهي اليوم',
+        left: { zero: 'تنتهي اليوم', one: 'بقي يوم واحد', two: 'بقي يومان', few: 'بقي {n} أيام', many: 'بقي {n} يوماً', other: 'بقي {n} يوم' }, deleteTitle: 'حذف وثيقة', deleteText: 'هل تريد حذف «{type}»؟',
+    },
+    account: {
+        title: 'الحساب', create: 'إنشاء حساب', none: 'لا يوجد حساب بعد. بالحساب يستطيع الموظف تقديم الطلبات والاطلاع على قسائم راتبه.', active: 'فعّال', inactive: 'مغلق',
+        activeLabel: 'يمكنه تسجيل الدخول', saved: 'تم حفظ الحساب.', keepPassword: 'اتركها فارغة للإبقاء على الحالية', passwordHint: '8 أحرف على الأقل، تتضمن حروفاً وأرقاماً',
+        roles: { hr: 'يرى كل شيء ويعدّله، بما في ذلك الرواتب', employee: 'يرى ملفه ودوام من هم تحت إدارته' },
+    },
+
+    requests: {
+        new: 'طلب جديد', newKind: { leave: 'طلب إجازة', permission: 'طلب إذن', overtime: 'طلب عمل إضافي', advance: 'طلب سلفة' },
+        subtitle: 'الإجازات والأذونات والعمل الإضافي والسلف.', tabs: { awaiting: 'بانتظارك', mine: 'طلباتي', all: 'الكل' }, allKinds: 'كل الأنواع', allStatuses: 'كل الحالات',
+        details: 'التفاصيل', send: 'إرسال', sent: 'تم إرسال الطلب.', approve: 'قبول', reject: 'رفض', cancel: 'إلغاء الطلب',
+        approved: 'تم قبول طلب {name}.', rejected: 'تم رفض طلب {name}.', cancelled: 'تم إلغاء طلب {name}.', rejectTitle: 'رفض الطلب', cancelTitle: 'إلغاء الطلب',
+        balanceHint: 'الرصيد في {year}: {days}. لا تُحسب أيام الراحة والعطل.', owedHint: 'المتبقي من السلف السابقة: {amount}', overtimeHint: 'يُدفع الوقت الذي تمت الموافقة عليه والعمل فيه فعلاً.',
+        instalments: { zero: 'بلا أقساط', one: 'قسط واحد', two: 'قسطان', few: '{n} أقساط', many: '{n} قسطاً', other: '{n} قسط' }, fromMonth: 'من {month}', schedule: 'الأقساط', paid: 'مسدّد', open: 'غير مسدّد',
+    },
+
+    attendance: {
+        subtitle: 'شهر كل موظف في نظرة واحدة.', hint: 'اختر اسماً لرؤية الشهر يوماً بيوم مع الأوقات والتصحيحات.',
+        present: 'أيام العمل', absent: 'غياب', late: 'تأخير', early: 'خروج مبكر', lateEarly: 'تأخير وخروج مبكر', overtime: 'إضافي', leave: 'إجازات', in: 'الدخول', out: 'الخروج',
+        extra: 'بقي بعد الدوام {time}', notApproved: '{time} دون موافقة', closed: 'الرواتب مغلقة', nothingYet: 'لا يوجد دوام في هذا الشهر.',
+        addPunch: 'إضافة بصمة', punchHint: 'عندما لا يسجّلها الجهاز', punchAdded: 'تمت إضافة البصمة.', punchRemoved: 'تم حذف بصمة {time}.', removePunch: 'حذف {time}',
+    },
+
+    imports: {
+        new: 'إضافة ملف بصمة', subtitle: 'خذ الملف من الجهاز، راجع محتواه، ثم احفظه.', choose: 'اختيار ملف', reading: 'جارٍ القراءة…', drop: 'أو أفلته هنا', formats: 'DAT, TXT, CSV, XLSX',
+        fresh: 'بصمات جديدة', people: 'الموظفون', duplicates: 'محفوظة مسبقاً', duplicatesNote: 'لن تتكرر', period: 'الفترة', added: 'المضافة', skipped: 'المستبعدة', by: 'أضافه',
+        dateOrder: 'كيف كُتبت التواريخ في هذا الملف؟', dayFirst: 'يوم / شهر', monthFirst: 'شهر / يوم',
+        unknown: { zero: 'لا توجد بصمات مجهولة', one: 'بصمة واحدة لا تخص أحداً', two: 'بصمتان لا تخصان أحداً', few: '{n} بصمات لا تخص أحداً', many: '{n} بصمة لا تخص أحداً', other: '{n} بصمة لا تخص أحداً' }, unknownText: 'لا يوجد موظف بهذه الأرقام:',
+        unreadable: { zero: 'كل الأسطر مقروءة', one: 'تعذّرت قراءة سطر واحد', two: 'تعذّرت قراءة سطرين', few: 'تعذّرت قراءة {n} أسطر', many: 'تعذّرت قراءة {n} سطراً', other: 'تعذّرت قراءة {n} سطر' }, line: 'السطر {line}:',
+        closed: { zero: 'لا توجد بصمات في أشهر مغلقة.', one: 'بصمة واحدة في شهر مغلق، ولن تُحفظ.', two: 'بصمتان في أشهر مغلقة، ولن تُحفظا.', few: '{n} بصمات في أشهر مغلقة، ولن تُحفظ.', many: '{n} بصمة في أشهر مغلقة، ولن تُحفظ.', other: '{n} بصمة في أشهر مغلقة، ولن تُحفظ.' },
+        future: { zero: 'لا توجد بصمات بتاريخ قادم.', one: 'بصمة واحدة بتاريخ قادم، ولن تُحفظ. تحقق من ساعة الجهاز.', two: 'بصمتان بتاريخ قادم، ولن تُحفظا. تحقق من ساعة الجهاز.', few: '{n} بصمات بتاريخ قادم، ولن تُحفظ. تحقق من ساعة الجهاز.', many: '{n} بصمة بتاريخ قادم، ولن تُحفظ. تحقق من ساعة الجهاز.', other: '{n} بصمة بتاريخ قادم، ولن تُحفظ. تحقق من ساعة الجهاز.' },
+        save: { zero: 'لا شيء للحفظ', one: 'حفظ بصمة واحدة', two: 'حفظ بصمتين', few: 'حفظ {n} بصمات', many: 'حفظ {n} بصمة', other: 'حفظ {n} بصمة' }, nothingNew: 'لا يوجد جديد للحفظ', other: 'ملف آخر',
+        saved: { zero: 'لم تُحفظ أي بصمة.', one: 'تم حفظ بصمة واحدة.', two: 'تم حفظ بصمتين.', few: 'تم حفظ {n} بصمات.', many: 'تم حفظ {n} بصمة.', other: 'تم حفظ {n} بصمة.' }, history: 'الملفات المحفوظة', empty: 'لا توجد ملفات بعد.',
+        undo: 'تراجع', undoTitle: 'التراجع عن الملف', undoText: 'هل تريد حذف البصمات التي أضافها الملف {file}؟ عددها {count}.',
+    },
+
+    schedule: { subtitle: 'متى يعمل الموظفون ومتى يرتاحون.', tabs: { shifts: 'الورديات', assignments: 'الورديات المؤقتة', holidays: 'العطل الرسمية' } },
+    shifts: {
+        new: 'وردية جديدة', edit: 'تعديل الوردية', saved: 'تم حفظ {name}.', hours: 'الوقت', days: 'أيام العمل', break: 'الاستراحة', grace: 'مدة السماح', breakMinutes: 'الاستراحة (دقائق)', graceMinutes: 'مدة السماح (دقائق)',
+        breakHint: 'غير مدفوعة', graceHint: 'ما بعدها يُحسب تأخيراً', nextDay: 'تنتهي في اليوم التالي', deleteTitle: 'حذف وردية', deleteText: 'هل تريد حذف {name}؟',
+    },
+    assignments: {
+        new: 'إسناد وردية', empty: 'الجميع في ورديته المعتادة.', saved: 'تم إسناد الوردية.', remove: 'إزالة {name}',
+        deleteTitle: 'العودة إلى الوردية المعتادة', deleteText: 'هل تريد إعادة {name} إلى ورديته المعتادة؟',
+    },
+    holidays: {
+        name: 'اسم العطلة', add: 'إضافة عطلة', saved: 'تمت إضافة العطلة.', empty: 'لا توجد عطل في هذه السنة بعد.', previousYear: 'السنة السابقة', nextYear: 'السنة التالية',
+        deleteTitle: 'حذف عطلة', deleteText: 'هل تريد حذف {name}؟ سيصبح يوماً عادياً، ويُحسب من لم يحضر فيه غائباً.',
+    },
+
+    structure: {
+        subtitle: 'الأقسام والوظائف والتسلسل الإداري.', tabs: { departments: 'الأقسام والوظائف', people: 'التسلسل الإداري' }, empty: 'لا توجد أقسام بعد.',
+        newDepartment: 'قسم جديد', editDepartment: 'تعديل القسم', newPosition: 'وظيفة جديدة', editPosition: 'تعديل الوظيفة', parent: 'يتبع إلى', noParent: 'لا يتبع إلى قسم آخر',
+        headcount: 'العدد المخطط', headcountHint: 'الأماكن الشاغرة تظهر مخططة', filled: '{filled} من {planned}',
+        below: { zero: 'لا أحد تحت إدارته', one: 'موظف واحد', two: 'موظفان', few: '{n} موظفين', many: '{n} موظفاً', other: '{n} موظف' },
+        saved: 'تم حفظ {name}.', deleteText: 'هل تريد حذف {name}؟',
+    },
+
+    recruitment: {
+        new: 'شاغر جديد', edit: 'تعديل الشاغر', subtitle: 'من أول طلب توظيف إلى أول يوم عمل.', empty: 'لا توجد شواغر بعد.', saved: 'تم حفظ الشاغر.',
+        candidates: 'المتقدمون', hired: 'تم توظيفهم', since: 'منذ', open: 'مفتوح', closed: 'مغلق', isOpen: 'ما زال البحث جارياً', openings: 'العدد المطلوب',
+        count: { zero: 'لا شواغر', one: 'شاغر واحد', two: 'شاغران', few: '{n} شواغر', many: '{n} شاغراً', other: '{n} شاغر' },
+        openCount: { zero: 'لا شواغر مفتوحة', one: 'شاغر مفتوح', two: 'شاغران مفتوحان', few: '{n} شواغر مفتوحة', many: '{n} شاغراً مفتوحاً', other: '{n} شاغر مفتوح' }, deleteText: 'هل تريد حذف هذا الشاغر؟',
+        newCandidate: 'متقدّم جديد', editCandidate: 'تعديل بيانات المتقدّم', candidateSaved: 'تم حفظ {name}.', deleteCandidate: 'هل تريد حذف {name}؟', move: 'مرحلة {name}',
+        hint: 'اسحب البطاقة إلى المرحلة التالية، أو اخترها من البطاقة. «تم التوظيف» تفتح نموذج الموظف الجديد.', hire: 'توظيف', hireTitle: 'توظيف {name}', openEmployee: 'فتح ملف الموظف',
+    },
+
+    payroll: {
+        subtitle: 'تُحسب من الدوام والإجازات والسلف والمكافآت.', closedBy: 'أغلقه', review: 'مراجعة', details: 'التفاصيل', export: 'تصدير (CSV)', toAttendance: 'عرض الدوام',
+        openText: 'ما زال مفتوحاً: تتغير المبالغ مع كل تعديل.', closedText: 'مغلق: القسائم نهائية.', order: 'تُغلق الأشهر بالترتيب. التالي هو',
+        incomplete: { zero: 'لا توجد أيام ناقصة.', one: 'يوم واحد فيه بصمة واحدة فقط. يُدفع كاملاً ما لم تصحّحه.', two: 'يومان فيهما بصمة واحدة فقط. يُدفعان كاملين ما لم تصحّحهما.', few: '{n} أيام فيها بصمة واحدة فقط. تُدفع كاملة ما لم تصحّحها.', many: '{n} يوماً فيها بصمة واحدة فقط. تُدفع كاملة ما لم تصحّحها.', other: '{n} يوم فيها بصمة واحدة فقط. تُدفع كاملة ما لم تصحّحها.' },
+        toFix: { zero: 'لا شيء للتصحيح', one: 'يوم للتصحيح', two: 'يومان للتصحيح', few: '{n} أيام للتصحيح', many: '{n} يوماً للتصحيح', other: '{n} يوم للتصحيح' },
+        close: 'إغلاق الشهر', closeTitle: 'إغلاق {month}', closeQuestion: 'سيتمكن الموظفون من رؤية قسائمهم، ولن يمكن تغيير أي شيء في هذا الشهر بعد ذلك.', closed: 'تم إغلاق الشهر.',
+        reopen: 'إعادة الفتح', reopenTitle: 'إعادة فتح {month}', reopenText: 'ستُسحب قسائم هذا الشهر وتُحسب من جديد.',
+    },
+    payslip: {
+        subtitle: 'قسيمة لكل شهر مغلق.', earnings: 'المستحقات', deductions: 'الحسومات', total: 'المجموع', net: 'صافي الراتب', nothing: 'لا يوجد', empty: 'لا توجد قسائم بعد. تظهر الأولى عند إغلاق الشهر.', download: 'تنزيل PDF',
+        lines: {
+            basic: 'الراتب الأساسي', allowances: 'البدلات', overtime: 'عمل إضافي', rest_overtime: 'عمل في أيام العطلة', bonus: 'مكافأة', absence: 'غياب', unpaid_leave: 'إجازة غير مدفوعة',
+            lateness: 'تأخير وخروج مبكر', deduction: 'حسم', insurance: 'التأمينات', advance: 'قسط سلفة',
+        },
+    },
+    adjustments: {
+        new: 'مكافأة أو حسم جديد', edit: 'تعديل', subtitle: 'ما يُضاف إلى الراتب أو يُحسم منه يدوياً.', empty: 'لا يوجد في هذا الشهر.', saved: 'تم الحفظ لـ {name}.', reasonHint: 'يظهر في قسيمة الراتب', deleteText: 'هل تريد حذف «{reason}» للموظف {name}؟',
+    },
+
+    settings: {
+        subtitle: 'القواعد التي تُحسب بها الرواتب.', saved: 'تم حفظ الإعدادات.', company: 'الشركة', pay: 'الرواتب', alerts: 'التنبيهات',
+        fields: {
+            company_name: 'اسم الشركة', currency: 'العملة', first_month: 'أول شهر', days_per_month: 'أيام الشهر', overtime_rate: 'معامل العمل الإضافي', rest_overtime_rate: 'المعامل في أيام العطلة',
+            insurance_percent: 'التأمينات (%)', advance_limit: 'أعلى سلفة', alert_days: 'التنبيه قبل انتهاء الوثيقة (أيام)',
+        },
+        hints: {
+            company_name: 'يظهر في قسائم الراتب', currency: 'مثل USD', first_month: 'تبدأ الرواتب منه، ويثبت بعد إغلاق أول شهر', days_per_month: 'أجر اليوم = الراتب الأساسي ÷ هذا الرقم', overtime_rate: '1.50 تعني مرة ونصفاً',
+            rest_overtime_rate: 'يشمل العطل الرسمية', insurance_percent: 'حصة الموظف من الراتب الأساسي', advance_limit: 'بعدد الرواتب الأساسية', alert_days: 'يظهر بعدها في الصفحة الرئيسية',
+        },
+    },
+};

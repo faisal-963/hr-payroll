@@ -1,0 +1,312 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\DocumentType;
+use App\Enums\Role;
+use App\Models\Adjustment;
+use App\Models\Department;
+use App\Models\Employee;
+use App\Models\Holiday;
+use App\Models\Position;
+use App\Models\Punch;
+use App\Models\PunchImport;
+use App\Models\Shift;
+use App\Models\ShiftAssignment;
+use App\Models\User;
+use App\Models\Vacancy;
+use App\Services\Attendance\ShiftCalendar;
+use App\Services\Payroll\PayrollService;
+use App\Services\Requests\RequestService;
+use App\Support\Month;
+use App\Support\Settings;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * A small factory with about four months of history that ends today, so the demo always looks alive:
+ * two months are paid, last month is ready to be closed, and this month is running.
+ * Every person and number is invented. All demo accounts use the password "password".
+ */
+class DatabaseSeeder extends Seeder
+{
+    private CarbonImmutable $now;
+
+    /** @var array<string, Employee> by code */
+    private array $people = [];
+
+    private User $hr;
+
+    public function run(): void
+    {
+        mt_srand(963); // the same "random" company every time
+        $this->now = CarbonImmutable::now();
+        $firstMonth = Month::add(Month::current(), -3);
+        app(Settings::class)->save(['company_name' => 'Barada Furniture', 'first_month' => $firstMonth, 'insurance_percent' => '7.00']);
+
+        $shifts = $this->shifts();
+        $this->structure($shifts);
+        $this->holidays();
+        $this->documents();
+        ShiftAssignment::create([
+            'employee_id' => $this->people['109']->id, 'shift_id' => $shifts['Evening']->id,
+            'starts_on' => $this->now->startOfWeek(0), 'ends_on' => $this->now->startOfWeek(0)->addDays(13),
+        ]);
+        $this->requests();
+        $this->fingerprints($firstMonth);
+        $this->adjustments($firstMonth);
+        $this->recruitment();
+
+        $payroll = app(PayrollService::class);
+        foreach ([$firstMonth, Month::add($firstMonth, 1)] as $month) {
+            $this->at(Month::add($month, 1).'-02 10:00', fn () => $payroll->close($month, $this->hr));
+        }
+    }
+
+    /** @return array<string, Shift> */
+    private function shifts(): array
+    {
+        $shifts = [];
+        foreach ([['Morning', '08:00', '16:00'], ['Evening', '16:00', '00:00'], ['Night', '22:00', '06:00']] as [$name, $from, $to]) {
+            $shifts[$name] = Shift::create([
+                'name' => $name, 'starts_at' => $from, 'ends_at' => $to, 'break_minutes' => 30, 'grace_minutes' => 10, 'work_days' => [0, 1, 2, 3, 4],
+            ]);
+        }
+
+        return $shifts;
+    }
+
+    /** @param array<string, Shift> $shifts */
+    private function structure(array $shifts): void
+    {
+        $positions = [];
+        foreach ([
+            'Management' => [null, ['General Manager' => 1]],
+            'Human Resources' => ['Management', ['HR Manager' => 1]],
+            'Production' => ['Management', ['Production Manager' => 1, 'Team Leader' => 2, 'Technician' => 6]],
+            'Quality' => ['Production', ['Quality Inspector' => 2]],
+            'Sales' => ['Management', ['Sales Manager' => 1, 'Sales Representative' => 3]],
+            'Warehouse' => ['Management', ['Warehouse Supervisor' => 1, 'Driver' => 2]],
+        ] as $name => [$parent, $titles]) {
+            $department = Department::create(['name' => $name, 'parent_id' => $parent ? Department::where('name', $parent)->value('id') : null]);
+            foreach ($titles as $title => $headcount) {
+                $positions[$title] = Position::create(['department_id' => $department->id, 'title' => $title, 'headcount' => $headcount]);
+            }
+        }
+
+        // code, name, position, manager's code, shift, years here, basic, allowances, account
+        foreach ([
+            ['101', 'Samir Haddad', 'General Manager', null, 'Morning', 9, 2600, 400, null],
+            ['102', 'Rana Khoury', 'HR Manager', '101', 'Morning', 6, 1500, 150, 'hr'],
+            ['103', 'Omar Saleh', 'Production Manager', '101', 'Morning', 7, 1700, 200, 'manager'],
+            ['104', 'Layal Nassar', 'Sales Manager', '101', 'Morning', 5, 1600, 250, null],
+            ['105', 'Karim Aziz', 'Team Leader', '103', 'Morning', 4, 1100, 100, null],
+            ['106', 'Yousef Darwish', 'Team Leader', '103', 'Night', 4, 1100, 180, null],
+            ['107', 'Hadi Mansour', 'Technician', '105', 'Morning', 2, 800, 50, 'employee'],
+            ['108', 'Nour Sabbagh', 'Technician', '105', 'Morning', 3, 820, 50, null],
+            ['109', 'Fadi Issa', 'Technician', '105', 'Morning', 1, 760, 50, null],
+            ['110', 'Majd Rahal', 'Technician', '106', 'Night', 2, 800, 120, null],
+            ['111', 'Tarek Younes', 'Technician', '106', 'Night', 0, 740, 120, null],
+            ['112', 'Dima Sheikh', 'Quality Inspector', '103', 'Morning', 3, 900, 60, null],
+            ['113', 'Maya Barakat', 'Sales Representative', '104', 'Morning', 2, 850, 120, null],
+            ['114', 'Ziad Halabi', 'Sales Representative', '104', 'Morning', 1, 820, 120, null],
+            ['115', 'Bassel Khatib', 'Warehouse Supervisor', '101', 'Morning', 5, 950, 80, null],
+            ['116', 'Anas Qasim', 'Driver', '115', 'Morning', 2, 700, 100, null],
+        ] as [$code, $name, $title, $manager, $shift, $years, $basic, $allowances, $account]) {
+            $hired = $years ? $this->now->subYears($years)->startOfMonth() : $this->now->subMonthsNoOverflow(2)->setDay(11);
+            $employee = Employee::create([
+                'code' => $code, 'name' => $name, 'email' => strtolower(str_replace(' ', '.', $name)).'@example.com', 'phone' => '+963 900 000 '.$code,
+                'position_id' => $positions[$title]->id, 'manager_id' => $manager ? $this->people[$manager]->id : null, 'shift_id' => $shifts[$shift]->id, 'hired_on' => $hired,
+            ]);
+            $employee->salaries()->create(['from_month' => $hired->format('Y-m'), 'basic' => $basic * 100, 'allowances' => $allowances * 100]);
+
+            if ($account) {
+                $user = User::create([
+                    'name' => $name, 'email' => "{$account}@example.com", 'password' => Hash::make('password'), 'role' => $account === 'hr' ? Role::Hr : Role::Employee,
+                ]);
+                $employee->user()->associate($user)->save();
+            }
+            $this->people[$code] = $employee;
+        }
+        $this->hr = $this->people['102']->user;
+        // A raise, to show that the months before it keep the old salary.
+        $this->people['108']->salaries()->create(['from_month' => Month::current(), 'basic' => 90000, 'allowances' => 5000]);
+    }
+
+    private function holidays(): void
+    {
+        foreach ([$this->now->year - 1, $this->now->year, $this->now->year + 1] as $year) {
+            foreach (['01-01' => 'New Year’s Day', '05-01' => 'Labour Day', '12-25' => 'Christmas Day'] as $day => $name) {
+                Holiday::create(['date' => "{$year}-{$day}", 'name' => $name]);
+            }
+        }
+    }
+
+    private function documents(): void
+    {
+        foreach ([
+            ['107', DocumentType::Contract, 'C-2107', 12], ['111', DocumentType::Contract, 'C-2111', 21], ['116', DocumentType::License, 'DL-55810', -4],
+            ['110', DocumentType::HealthCard, 'H-9034', 27], ['103', DocumentType::Contract, 'C-2103', 240], ['107', DocumentType::Identity, 'ID-448201', 900],
+            ['102', DocumentType::Contract, 'C-2102', 310],
+        ] as [$code, $type, $number, $days]) {
+            $this->people[$code]->documents()->create(['type' => $type, 'number' => $number, 'expires_on' => $this->now->addDays($days)]);
+        }
+    }
+
+    /** Everything goes through the same service as in the app, on the day it would have happened. */
+    private function requests(): void
+    {
+        $day = fn (int $days) => $this->workday($days)->toDateString();
+        $leave = fn (int $from, int $to, string $type = 'annual', ?string $reason = null) => [
+            'kind' => 'leave', 'leave_type' => $type, 'starts_on' => $day($from), 'ends_on' => max($day($to), $day($from)), 'reason' => $reason,
+        ];
+        $overtime = fn (int $on, int $minutes) => ['kind' => 'overtime', 'starts_on' => $day($on), 'minutes' => $minutes, 'reason' => 'Urgent order'];
+
+        foreach ([
+            ['107', $leave(-62, -60, reason: 'Family visit')], ['112', $leave(-48, -47, 'sick')], ['113', $leave(-34, -31)], ['109', $leave(-40, -40, 'unpaid')],
+            ['115', $leave(-20, -18)], ['114', $leave(-1, 2, reason: 'Travel')],
+            ['107', $overtime(-45, 120)], ['105', $overtime(-45, 120)], ['107', $overtime(-26, 90)], ['108', $overtime(-13, 60)],
+            ['107', ['kind' => 'permission', 'starts_on' => $day(-24), 'from_time' => '08:00', 'to_time' => '09:30', 'reason' => 'Doctor']],
+            ['110', ['kind' => 'advance', 'amount' => 60000, 'instalments' => 4, 'starts_on' => $this->now->subMonthsNoOverflow(2)->startOfMonth()->toDateString(), 'reason' => 'Rent']],
+        ] as [$code, $data]) {
+            $this->request($code, $data, true);
+        }
+
+        foreach ([
+            ['107', $leave(12, 14, reason: 'Family event')], ['108', ['kind' => 'permission', 'starts_on' => $day(1), 'from_time' => '14:00', 'to_time' => '16:00', 'reason' => 'Bank']],
+            ['105', $overtime(3, 120)], ['116', ['kind' => 'advance', 'amount' => 40000, 'instalments' => 2, 'starts_on' => $this->now->startOfMonth()->toDateString(), 'reason' => 'Car repair']],
+        ] as [$code, $data]) {
+            $this->request($code, $data, false);
+        }
+    }
+
+    private function request(string $code, array $data, bool $approve): void
+    {
+        $service = app(RequestService::class);
+        $employee = $this->people[$code]->load(['salaries', 'shift']);
+        $sent = min($this->now->subDays(1)->toDateString(), CarbonImmutable::parse($data['starts_on'])->subDays(3)->toDateString());
+
+        $request = $this->at("{$sent} 09:30", fn () => $service->submit($employee, $data));
+        if ($approve) {
+            $this->at("{$sent} 13:00", fn () => $service->approve($request, $this->hr, null));
+        }
+    }
+
+    /** One device file a month. The last three days of the warehouse come from a second device and wait in a file to try the import with. */
+    private function fingerprints(string $firstMonth): void
+    {
+        $people = Employee::with('shift')->get();
+        $from = $firstMonth.'-01';
+        $today = $this->now->toDateString();
+        $calendar = new ShiftCalendar($people, $from, $today);
+        $away = DB::table('requests')->where('kind', 'leave')->where('status', 'approved')->get();
+        $overtime = DB::table('requests')->where('kind', 'overtime')->where('status', 'approved')->get();
+        $second = $this->workday(-3)->toDateString();
+
+        $byMonth = $waiting = [];
+        foreach (Month::range($from, $today) as $day) {
+            foreach ($people as $person) {
+                $onLeave = $away->contains(fn (object $r) => $r->employee_id === $person->id && $r->starts_on <= $day && $day <= $r->ends_on);
+                if ($onLeave || ! $person->employedOn($day) || ! $calendar->isWorkingDay($person, $day)) {
+                    continue;
+                }
+                $extra = (int) $overtime->first(fn (object $r) => $r->employee_id === $person->id && $r->starts_on === $day)?->minutes;
+                $shift = $calendar->shift($person, $day);
+
+                foreach ($this->dayOf($shift, $extra) as $minute) {
+                    $at = CarbonImmutable::parse($day)->addMinutes($minute)->addSeconds(mt_rand(0, 59));
+                    if ($at->isAfter($this->now)) {
+                        continue;
+                    }
+                    if (in_array($person->code, ['115', '116'], true) && $day >= $second) {
+                        $waiting[] = [$person->code, $at];
+                    } else {
+                        $byMonth[$at->format('Y-m')][] = ['employee_id' => $person->id, 'punched_at' => $at->format('Y-m-d H:i:s')];
+                    }
+                }
+            }
+        }
+
+        foreach ($byMonth as $month => $punches) {
+            $days = array_map(fn (array $punch) => substr($punch['punched_at'], 0, 10), $punches);
+            $read = min($this->now, CarbonImmutable::parse(max($days))->addDay()->setTime(9, 0));
+            $import = $this->at($read, fn () => PunchImport::create([
+                'user_id' => $this->hr->id, 'filename' => "attlog-{$month}.dat", 'added' => count($punches), 'duplicates' => 0, 'skipped' => 0,
+                'first_day' => min($days), 'last_day' => max($days),
+            ]));
+            foreach (array_chunk($punches, 300) as $chunk) {
+                Punch::insert(array_map(fn (array $punch) => $punch + ['punch_import_id' => $import->id, 'created_at' => $read, 'updated_at' => $read], $chunk));
+            }
+        }
+
+        Storage::disk('local')->put('demo/attlog-warehouse.dat', implode('', array_map(
+            fn (array $punch) => str_pad($punch[0], 9, ' ', STR_PAD_LEFT)."\t".$punch[1]->format('Y-m-d H:i:s')."\t1\t0\t1\t0\r\n", $waiting,
+        )));
+    }
+
+    /** @return list<int> Mostly punctual people, now and then late, absent, or with a finger that was not read. */
+    private function dayOf(Shift $shift, int $extra): array
+    {
+        $luck = mt_rand(1, 1000);
+        $in = $shift->start() + ($luck <= 90 ? mt_rand(12, 45) : mt_rand(-12, 6));
+        $out = $shift->end() + ($luck > 970 ? -mt_rand(15, 50) : mt_rand(0, 9)) + ($extra ? $extra + 5 : 0);
+
+        return match (true) {
+            $extra > 0 => [$in, $out],
+            $luck > 90 && $luck <= 105 => [], // absent
+            $luck > 105 && $luck <= 115 => [$in],
+            default => [$in, $out],
+        };
+    }
+
+    private function adjustments(string $firstMonth): void
+    {
+        foreach ([
+            [0, '113', 'bonus', 12000, 'Sales target'], [1, '114', 'bonus', 8000, 'Sales target'], [1, '110', 'deduction', 2500, 'Lost tool'],
+            [2, '113', 'bonus', 15000, 'Sales target'], [2, '107', 'bonus', 5000, 'Employee of the month'], [3, '116', 'deduction', 3000, 'Traffic fine'],
+        ] as [$offset, $code, $kind, $amount, $reason]) {
+            Adjustment::create(['employee_id' => $this->people[$code]->id, 'month' => Month::add($firstMonth, $offset), 'kind' => $kind, 'amount' => $amount, 'reason' => $reason]);
+        }
+    }
+
+    private function recruitment(): void
+    {
+        $interview = fn (int $days, int $hour) => $this->workday($days)->setTime($hour, 0);
+        $technician = Vacancy::create(['position_id' => Position::where('title', 'Technician')->value('id'), 'openings' => 1, 'description' => 'Assembly line, morning shift. Two years of experience.']);
+        $technician->candidates()->createMany([
+            ['name' => 'Rami Said', 'phone' => '+963 900 000 301', 'source' => 'Website', 'stage' => 'applied', 'expected_salary' => 75000],
+            ['name' => 'Salma Fares', 'phone' => '+963 900 000 302', 'source' => 'Referral', 'stage' => 'interview', 'expected_salary' => 80000, 'interview_at' => $interview(1, 11)],
+            ['name' => 'Ghassan Odeh', 'phone' => '+963 900 000 303', 'source' => 'LinkedIn', 'stage' => 'offer', 'expected_salary' => 78000, 'notes' => 'Can start next month.'],
+            ['name' => 'Jad Hamdan', 'phone' => '+963 900 000 304', 'source' => 'Website', 'stage' => 'rejected', 'expected_salary' => 120000],
+        ]);
+        Vacancy::create(['position_id' => Position::where('title', 'Driver')->value('id'), 'openings' => 1])->candidates()->createMany([
+            ['name' => 'Wael Zein', 'phone' => '+963 900 000 305', 'source' => 'Referral', 'stage' => 'applied'],
+            ['name' => 'Huda Karam', 'phone' => '+963 900 000 306', 'source' => 'Website', 'stage' => 'interview', 'interview_at' => $interview(3, 10)],
+        ]);
+    }
+
+    /** The first working day at or after today plus so many days. */
+    private function workday(int $days): CarbonImmutable
+    {
+        $day = $this->now->startOfDay()->addDays($days);
+        while ($day->dayOfWeek > 4 || in_array($day->format('m-d'), ['01-01', '05-01', '12-25'], true)) {
+            $day = $day->addDay();
+        }
+
+        return $day;
+    }
+
+    private function at(string|CarbonImmutable $time, callable $do): mixed
+    {
+        CarbonImmutable::setTestNow($time);
+
+        try {
+            return $do();
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+}

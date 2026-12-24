@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 class EmployeeController extends Controller
 {
-    private const DETAILS = ['position.department', 'manager', 'shift', 'salaries', 'documents.type', 'user'];
+    private const DETAILS = ['position.department', 'manager', 'shift', 'salaries', 'documents.type', 'held.equipment', 'user'];
 
     public function __construct(private EmployeeService $employees) {}
 

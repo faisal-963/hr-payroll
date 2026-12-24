@@ -8,6 +8,7 @@ use App\Models\Adjustment;
 use App\Models\Department;
 use App\Models\DocumentType;
 use App\Models\Employee;
+use App\Models\Equipment;
 use App\Models\Holiday;
 use App\Models\Policy;
 use App\Models\Position;
@@ -24,6 +25,7 @@ use App\Support\Month;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -63,6 +65,7 @@ class DatabaseSeeder extends Seeder
         $this->missedFingerprint();
         $this->adjustments($firstMonth);
         $this->recruitment();
+        $this->equipment();
 
         $payroll = app(PayrollService::class);
         foreach ([$firstMonth, Month::add($firstMonth, 1)] as $month) {
@@ -145,8 +148,51 @@ class DatabaseSeeder extends Seeder
             $this->people[$code] = $employee;
         }
         $this->hr = $this->people['102']->user;
+        $this->formerEmployees($positions, $shifts['Evening']);
         // A raise, to show that the months before it keep the old salary.
         $this->people['108']->salaries()->create(['from_month' => Month::current(), 'basic' => 90000, 'allowances' => 5000]);
+    }
+
+    /** Two people who have left. One of them still has things of the company. */
+    private function formerEmployees(array $positions, Shift $shift): void
+    {
+        foreach ([
+            ['117', 'Lina Azar', 'Quality Inspector', '103', $this->now->subYears(3)->startOfMonth(), $this->now->subMonthsNoOverflow(5)->endOfMonth(), 880],
+            ['118', 'Sami Daher', 'Driver', '115', $this->now->subMonthsNoOverflow(10)->startOfMonth(), $this->now->subMonthsNoOverflow(1)->setDay(20), 700],
+        ] as [$code, $name, $title, $manager, $hired, $left, $basic]) {
+            $this->people[$code] = Employee::create([
+                'code' => $code, 'name' => $name, 'phone' => "+963 900 000 {$code}", 'position_id' => $positions[$title]->id, 'manager_id' => $this->people[$manager]->id,
+                'shift_id' => $shift->id, 'hired_on' => $hired, 'left_on' => $left,
+            ]);
+            $this->people[$code]->salaries()->create(['from_month' => $hired->format('Y-m'), 'basic' => $basic * 100, 'allowances' => 0]);
+        }
+    }
+
+    /** What people have from the company. The van had another driver before, and one thing is in the store. */
+    private function equipment(): void
+    {
+        // name, kind, serial, then who had it: code, days ago, days ago returned (or null), note at the return
+        foreach ([
+            ['Laptop 14"', 'computer', 'LT-2041', [['102', 400, null, null]]],
+            ['Laptop 14"', 'computer', 'LT-2042', [['104', 380, null, null]]],
+            ['Laptop 15"', 'computer', 'LT-2057', [['117', 500, 150, 'Battery is weak'], ['113', 140, null, null]]],
+            ['Laptop 15"', 'computer', 'LT-2058', []],
+            ['Phone with company number', 'phone', 'PH-0311', [['114', 300, null, null]]],
+            ['Phone with company number', 'phone', 'PH-0312', [['118', 280, null, null]]],
+            ['Delivery van', 'vehicle', 'VAN-7', [['116', 700, 290, 'Scratch on the left door'], ['118', 285, 45, null], ['116', 44, null, null]]],
+            ['Warehouse key', 'key', 'K-03', [['115', 900, null, null]]],
+            ['Warehouse key', 'key', 'K-04', [['118', 280, null, null]]],
+            ['Cordless drill', 'tool', 'DR-118', [['107', 200, null, null]]],
+            ['Cordless drill', 'tool', 'DR-119', [['110', 260, 90, null]]],
+        ] as [$name, $kind, $serial, $handovers]) {
+            $equipment = Equipment::create(['name' => $name, 'kind' => $kind, 'serial' => $serial]);
+            foreach ($handovers as [$code, $given, $returned, $note]) {
+                $equipment->handovers()->create([
+                    'employee_id' => $this->people[$code]->id, 'given_on' => $this->now->subDays($given),
+                    'returned_on' => $returned === null ? null : $this->now->subDays($returned), 'return_note' => $note,
+                ]);
+            }
+        }
     }
 
     private function holidays(): void
@@ -168,7 +214,7 @@ class DatabaseSeeder extends Seeder
         // Most papers are fine; these few expire soon or have expired, and some people never brought theirs.
         $days = ['107' => ['Contract' => 12], '111' => ['Contract' => 21], '110' => ['Health card' => 27], '112' => ['Health card' => -9]];
         $missing = ['111' => ['Health card'], '114' => ['Health card'], '116' => ['Identity card', 'Health card']];
-        foreach ($this->people as $code => $person) {
+        foreach (Arr::except($this->people, ['117', '118']) as $code => $person) {
             foreach (['Contract' => 'C', 'Identity card' => 'ID', 'Health card' => 'H'] as $name => $prefix) {
                 if (! in_array($name, $missing[$code] ?? [], true)) {
                     $person->documents()->create([
@@ -196,7 +242,7 @@ class DatabaseSeeder extends Seeder
     private function missedFingerprint(): void
     {
         $from = $this->now->subMonthsNoOverflow(1)->startOfMonth()->toDateString();
-        $punch = Punch::whereIn('employee_id', Employee::whereHas('shift', fn ($q) => $q->where('name', 'Morning'))->select('id'))->where('punched_at', '>=', $from)
+        $punch = Punch::whereIn('employee_id', Employee::whereNull('left_on')->whereHas('shift', fn ($q) => $q->where('name', 'Morning'))->select('id'))->where('punched_at', '>=', $from)
             ->selectRaw('employee_id, date(punched_at) as day, min(punched_at) as punched_at')->groupBy('employee_id')->groupByRaw('date(punched_at)')
             ->havingRaw('count(*) = 1 and date(min(punched_at)) < ?', [$this->now->toDateString()])->orderByDesc('day')->first();
         if ($punch !== null) {

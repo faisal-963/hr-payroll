@@ -15,6 +15,12 @@ Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business sy
 | ![Recruitment](docs/screenshots/recruitment.jpg) | ![Payslips](docs/screenshots/payslips.jpg) |
 | **Missing documents** | **Applying for a job** |
 | ![Missing documents](docs/screenshots/documents.jpg) | ![The public application page](docs/screenshots/careers.jpg) |
+| **Equipment: who has what** | **Lateness and absence** |
+| ![Equipment](docs/screenshots/equipment.jpg) | ![Lateness and absence](docs/screenshots/punctuality.jpg) |
+| **What the salaries cost, by department** | **Who joined and who left** |
+| ![Payroll cost](docs/screenshots/payroll-cost.jpg) | ![Team](docs/screenshots/headcount.jpg) |
+| **Leave calendar** | **Salary certificate** |
+| ![Leave calendar](docs/screenshots/leave-calendar.jpg) | ![Salary certificate](docs/screenshots/certificate.jpg) |
 
 **The same month in Arabic, right to left**
 
@@ -47,7 +53,8 @@ Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business sy
 - **Payroll** calculated from all of the above, closed month by month and marked as paid, with PDF payslips and a CSV export.
 - **Leave calendar:** who is away and when, one row per person and one column per day.
 - **Salary certificate** as a PDF for a bank or an embassy, in Arabic or English.
-- **Reports** of leave balances and of the advances that are being paid back.
+- **Equipment** of the company: who has it, since when, and everybody who had it before. The home page says what is still with people who leave.
+- **Reports:** lateness and absence by person and by day of the week, payroll cost by department compared with the month before, who joined and left with the turnover of the year, leave balances and advances. Each new one can be exported to Excel.
 - **Company policies** that everybody can read and HR can change.
 - **Self-service:** employees see their own attendance, leave balance, requests and payslips.
 - **Arabic and English**, with full right-to-left layout, light and dark themes, a phone layout and a quick finder (Ctrl+K).
@@ -56,7 +63,7 @@ Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business sy
 
 | | Own file and payslips | Attendance of others | Decides on | Salaries, documents, settings |
 |---|---|---|---|---|
-| Employee | yes | no | nothing | own only |
+| Employee | yes | no | nothing | own only, also their equipment |
 | Manager | yes | everybody below them, at any depth | their leave, permissions, overtime and missing fingerprints | own only |
 | HR | yes | everybody | everything, including advances | everything |
 
@@ -133,6 +140,8 @@ erDiagram
     employees ||--o{ punches : ""
     employees ||--o{ requests : ""
     employees ||--o{ adjustments : ""
+    equipment ||--o{ handovers : ""
+    employees ||--o{ handovers : "has, until returned"
     shifts ||--o{ employees : "usual"
     shifts ||--o{ shift_assignments : "for some days"
     employees ||--o{ shift_assignments : ""
@@ -145,7 +154,7 @@ erDiagram
 
 ## API
 
-All paths start with `/api`. *HR* marks what only HR may call.
+The map of the code is in [docs/architecture.md](docs/architecture.md). All paths start with `/api`. *HR* marks what only HR may call.
 
 | Area | Endpoints |
 |---|---|
@@ -159,7 +168,8 @@ All paths start with `/api`. *HR* marks what only HR may call.
 | Schedule | `GET /holidays`; HR: `/holidays`, `/shifts`, `/shift-assignments` |
 | Structure (HR) | `GET /structure`, and `POST`, `PUT`, `DELETE` on `/departments` and `/positions` |
 | Recruitment (HR) | `/vacancies`, `/vacancies/{id}/candidates`, `/candidates/{id}`, plus `/stage`, `/hire` and `/cv` |
-| Policies and reports | `GET /policies`, `GET /reports/leave?year=`, `GET /reports/leave-calendar?month=`; HR: `POST`, `PUT`, `DELETE /policies`, `GET /reports/advances?month=` |
+| Policies and reports | `GET /policies`, `GET /reports/leave?year=`, `GET /reports/leave-calendar?month=`, `GET /reports/punctuality?month=`; HR: `POST`, `PUT`, `DELETE /policies`, `GET /reports/advances?month=`, `/reports/payroll-cost?month=`, `/reports/headcount` |
+| Equipment (HR) | `GET`, `POST`, `PUT`, `DELETE /equipment`, `POST /equipment/{id}/hand-over`, `…/take-back` |
 | Payroll (HR) | `GET /payrolls`, `GET /payrolls/{month}`, `POST …/close`, `…/reopen`, `PUT …/paid`, `GET …/export`, `/adjustments`, `/settings` |
 | Payslips | `GET /payslips`, `GET /payslips/{id}`, `GET /payslips/{id}/pdf` |
 

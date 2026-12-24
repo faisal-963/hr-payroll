@@ -105,7 +105,7 @@ class EmployeeService
     /** Only somebody entered by mistake. Everyone else gets a last day, so the past keeps its names. */
     public function delete(Employee $employee): void
     {
-        if ($employee->punches()->exists() || $employee->requests()->exists() || $employee->adjustments()->exists() || $employee->payslips()->exists() || $employee->reports()->exists()) {
+        if ($employee->punches()->exists() || $employee->requests()->exists() || $employee->adjustments()->exists() || $employee->payslips()->exists() || $employee->reports()->exists() || $employee->handovers()->exists()) {
             throw new ConflictException(__('messages.employees.has_records', ['name' => $employee->name]));
         }
 

@@ -263,6 +263,9 @@ return [
         'insurance_percent' => 'insurance',
         'advance_limit' => 'advance limit',
         'alert_days' => 'days before expiry',
+        'serial' => 'serial number',
+        'given_on' => 'handover date',
+        'returned_on' => 'return date',
     ],
 
 ];

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Employee;
+use App\Models\Handover;
 use App\Models\StaffRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -29,7 +30,8 @@ class DemoDataTest extends TestCase
 
         $this->seed();
 
-        $this->assertSame(16, Employee::count());
+        $this->assertSame(16, Employee::whereNull('left_on')->count());
+        $this->assertSame(2, Handover::toCollect()->count()); // so the home page has something to say about equipment
         $this->assertGreaterThan(0, StaffRequest::where('status', 'pending')->count());
     }
 }

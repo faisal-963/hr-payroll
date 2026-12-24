@@ -9,9 +9,10 @@ import Fact from '../Fact.vue';
 import Panel from '../Panel.vue';
 import EmployeeAccount from './EmployeeAccount.vue';
 import EmployeeDocuments from './EmployeeDocuments.vue';
+import EmployeeEquipment from './EmployeeEquipment.vue';
 import EmployeeSalary from './EmployeeSalary.vue';
 
-/** Who this is. Salary and documents only arrive for HR and the person themself; the account only for HR. */
+/** Who this is. Salary, documents and equipment only arrive for HR and the person themself; the account only for HR. */
 const props = defineProps({ employee: { type: Object, required: true }, meta: Object });
 defineEmits(['changed']);
 
@@ -39,6 +40,7 @@ const percentLeft = computed(() => (balance.value?.entitled ? (balance.value.lef
                     <Fact v-if="employee.notes" :label="t('fields.notes')" class="sm:col-span-2"><span class="own-direction whitespace-pre-line">{{ employee.notes }}</span></Fact>
                 </dl>
             </Panel>
+            <EmployeeEquipment v-if="employee.equipment?.length" :employee="employee" />
             <EmployeeDocuments v-if="employee.documents" :employee="employee" @changed="$emit('changed')" />
         </div>
 

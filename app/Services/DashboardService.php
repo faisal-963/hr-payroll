@@ -8,6 +8,7 @@ use App\Http\Resources\EmployeeResource;
 use App\Models\Candidate;
 use App\Models\Document;
 use App\Models\Employee;
+use App\Models\Handover;
 use App\Models\Payslip;
 use App\Models\User;
 use App\Models\Vacancy;
@@ -116,6 +117,7 @@ class DashboardService
                 'id' => $c->id, 'name' => $c->name, 'vacancy_id' => $c->vacancy_id, 'position' => $c->vacancy->position->title,
                 'interview_at' => $c->interview_at->format('Y-m-d\TH:i'),
             ]),
+            'equipment_to_collect' => Handover::toCollect()->count(),
             'open_vacancies' => Vacancy::where('is_open', true)->count(),
             'next_to_close' => $this->payroll->nextToClose(),
             'can_close' => $this->payroll->nextToClose() < Month::current(),

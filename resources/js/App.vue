@@ -28,7 +28,7 @@ const sections = computed(() => {
         const people = [{ ...link('/employees', t('nav.employees')), current: route.meta.menu === '/employees' && !isMe }];
         const time = [link('/attendance', t('nav.attendance'))];
         if (auth.isHr) {
-            people.push(link('/structure', t('nav.structure')), link('/recruitment', t('nav.recruitment')), link('/documents', t('nav.documents')));
+            people.push(link('/structure', t('nav.structure')), link('/recruitment', t('nav.recruitment')), link('/documents', t('nav.documents')), link('/equipment', t('nav.equipment')));
             time.push(link('/imports', t('nav.imports')), link('/schedule', t('nav.schedule')));
         }
         time.push(link('/reports', t('nav.reports')));
@@ -51,6 +51,7 @@ const commands = computed(() => {
             action(t('imports.new'), '/imports'),
             action(t('adjustments.new'), '/adjustments?new=1'),
             action(t('recruitment.new'), '/recruitment?new=1'),
+            action(t('equipment.new'), '/equipment?new=1'),
         );
     }
     const pages = sections.value.flatMap((section) => section.links).map((link) => go(link.label, link.to, t('kinds.page')));

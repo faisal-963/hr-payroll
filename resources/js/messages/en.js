@@ -4,7 +4,7 @@ export default {
 
     nav: {
         home: 'Home', requests: 'Requests', me: 'My file', payslips: 'My payslips',
-        people: 'People', employees: 'Employees', structure: 'Structure', recruitment: 'Recruitment', documents: 'Documents', policies: 'Company policies',
+        people: 'People', employees: 'Employees', structure: 'Structure', recruitment: 'Recruitment', documents: 'Documents', equipment: 'Equipment', policies: 'Company policies',
         time: 'Time', attendance: 'Attendance', imports: 'Fingerprint files', schedule: 'Shifts and holidays', reports: 'Reports',
         pay: 'Pay', payroll: 'Payroll', adjustments: 'Adjustments', settings: 'Settings', signOut: 'Sign out',
     },
@@ -18,6 +18,7 @@ export default {
     leaveTypes: { annual: 'Annual', sick: 'Sick', special: 'Special', unpaid: 'Unpaid' },
     workModes: { on_site: 'At the workplace', hybrid: 'Hybrid', remote: 'Remote' },
     adjustmentKinds: { bonus: 'Bonus', deduction: 'Deduction' },
+    equipmentKinds: { computer: 'Computer', phone: 'Phone', vehicle: 'Vehicle', tool: 'Tool', key: 'Key', other: 'Other' },
     stages: { applied: 'Applied', interview: 'Interview', offer: 'Offer', hired: 'Hired', rejected: 'Rejected' },
     monthStatuses: { open: 'Open', closed: 'Closed', paid: 'Paid' },
     dayStatuses: {
@@ -73,6 +74,7 @@ export default {
         toFix: 'Fingerprints to correct', nothingToFix: 'Nothing to correct.', onlyOne: 'only {time}', more: 'and {count} more',
         documents: 'Documents that expire soon', noDocuments: 'No document expires soon.', interviews: 'Interviews this week', noInterviews: 'No interviews this week.',
         canClose: 'The payroll of {month} is ready to be closed.',
+        toCollect: { one: '{n} thing of the company is still with somebody who leaves or has left.', other: '{n} things of the company are still with people who leave or have left.' },
     },
     mine: { title: 'My part', today: 'Today', late: 'Late this month', balance: 'Annual leave left', pending: '{days} waiting', payslip: 'Net pay, {month}', noPayslip: 'Net pay' },
 
@@ -104,9 +106,30 @@ export default {
         name: 'Title', body: 'Text', deleteText: 'Delete “{title}”?',
     },
     reports: {
-        subtitle: 'Leave and advances of everybody on one page.', tabs: { leave: 'Leave balances', calendar: 'Leave calendar', advances: 'Advances' }, nobodyAway: 'Nobody is on leave in this month.', awayToday: 'On leave today: {names}', allHere: 'Nobody is on leave today.', nobody: 'Nobody worked here in this year.', noAdvances: 'No advance is paid back in this month.',
+        subtitle: 'Leave, punctuality, costs and the team.', subtitleLead: 'The leave and punctuality of your people.', export: 'Export to Excel',
+        tabs: { leave: 'Leave balances', calendar: 'Leave calendar', advances: 'Advances', punctuality: 'Lateness and absence', cost: 'Payroll cost', headcount: 'Team' },
+        nobodyAway: 'Nobody is on leave in this month.', awayToday: 'On leave today: {names}', allHere: 'Nobody is on leave today.', nobody: 'Nobody worked here in this year.', noAdvances: 'No advance is paid back in this month.',
         entitled: 'Entitled', used: 'Used', pending: 'Waiting', left: 'Left',
         total: 'Total advances', before: 'Paid back before', due: 'This month', dueIn: 'Due in {month}', after: 'Still to come',
+
+        onTime: 'On time', lateDays: 'Late days', lateTime: 'Late in total', lateMinutes: 'Late (minutes)', earlyTime: 'Left early', earlyMinutes: 'Left early (minutes)', absentDays: 'Absent days', workDays: 'Working days',
+        byWeekday: 'By day of the week', byPerson: 'By employee', punctualityHint: 'Leave and approved permissions do not count. Most absent first.', nobodyThen: 'Nobody worked here in this month.',
+
+        costOf: 'Cost of {month}', costHint: 'What the company pays, including insurance and advances that are held back from the salary. A month that is not closed is calculated as of now.', beforePayroll: 'No payroll in this month.',
+        cost: 'Cost', overtime: 'Overtime', bonuses: 'Bonuses', change: 'Change', monthBefore: 'Month before', share: 'Share', lastMonths: 'The last months',
+        people: { one: '{n} person', other: '{n} people' },
+
+        today: 'Working here today', joined: 'Joined', hasLeft: 'Left', turnover: 'Turnover', turnoverHint: 'left, of the average team', lastYear: 'The last twelve months', headcountHint: 'People at the end of each month, and who joined (+) or left (−) in it.',
+        byDepartment: 'By department', years: 'Years here (average)', moves: 'Joined and left', noMoves: 'Nobody joined or left.', move: { joined: 'Joined', left: 'Left' },
+    },
+
+    equipment: {
+        subtitle: 'What the company owns and who has it.', new: 'New equipment', edit: 'Edit equipment', search: 'Name, number or employee', serial: 'Serial number', serialHint: 'Tells two of the same kind apart',
+        show: { all: 'All', out: 'With employees', store: 'In the store', collect: 'To collect' },
+        none: { all: 'Nothing yet. Add the first piece of equipment.', out: 'Nobody has anything at the moment.', store: 'Nothing is in the store.', collect: 'Nothing to collect.' },
+        with: 'With', inStore: 'In the store', since: 'since {date}', period: '{from} to {to}', leaves: 'Last day {date}', held: 'Equipment of the company', bringBack: 'To be brought back: the last working day is {date}.',
+        handOver: 'Hand over', takeBack: 'Take back', giveTitle: 'Hand over {name}', returnTitle: 'Take back {name}', givenOn: 'Handed over on', returnedOn: 'Brought back on', note: 'Note', noteHint: 'For example what comes with it', returnHint: 'For example its condition',
+        history: 'History', historyTitle: 'Who had {name}', saved: '{name} was saved.', given: '{name} was handed over.', returned: '{name} is back in the store.', deleteText: 'Delete {name} and its history?',
     },
     careers: {
         title: 'Open vacancies', subtitle: 'Choose a vacancy and apply in a few minutes, without an account.', empty: 'There are no open vacancies at the moment.', link: 'Looking for a job? See the open vacancies',

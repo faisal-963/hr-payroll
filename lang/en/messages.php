@@ -37,6 +37,14 @@ return [
         'title' => 'title',
     ],
 
+    'equipment' => [
+        'taken' => 'This is with :name at the moment. Take it back first.',
+        'in_store' => 'Nobody has this at the moment.',
+        'not_employed' => ':name did not work here on that day.',
+        'before_return' => 'It was only brought back on :date.',
+        'before_given' => 'It was only handed over on :date.',
+    ],
+
     'documents' => [
         'type_used' => 'There are documents of the type :name. Delete them first.',
     ],

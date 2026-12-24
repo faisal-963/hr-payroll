@@ -74,6 +74,17 @@ class Employee extends Model
         return $this->hasMany(Document::class);
     }
 
+    /** Equipment of the company that this person has right now. */
+    public function held(): HasMany
+    {
+        return $this->handovers()->whereNull('returned_on')->orderBy('given_on');
+    }
+
+    public function handovers(): HasMany
+    {
+        return $this->hasMany(Handover::class);
+    }
+
     public function punches(): HasMany
     {
         return $this->hasMany(Punch::class);

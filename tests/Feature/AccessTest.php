@@ -18,7 +18,7 @@ class AccessTest extends HrTestCase
             'api/careers', 'api/careers/{vacancy}', 'api/login', 'api/me', 'api/logout', 'api/dashboard', 'api/employees', 'api/employees/{employee}', 'api/employees/{employee}/attendance',
             'api/attendance', 'api/holidays', 'api/requests', 'api/requests/count', 'api/requests/{staffRequest}/approve',
             'api/requests/{staffRequest}/reject', 'api/requests/{staffRequest}/cancel', 'api/payslips', 'api/payslips/{payslip}', 'api/payslips/{payslip}/pdf',
-            'api/policies', 'api/reports/leave', 'api/reports/leave-calendar', 'api/documents/{document}/file',
+            'api/policies', 'api/reports/leave', 'api/reports/leave-calendar', 'api/reports/punctuality', 'api/documents/{document}/file',
         ];
         $forHr = collect(Route::getRoutes()->getRoutes())->filter(fn (RoutingRoute $route) => str_starts_with($route->uri(), 'api/')
             && ! (in_array($route->uri(), $everybody, true) && ($route->methods()[0] === 'GET' || ! str_starts_with($route->uri(), 'api/employees') && ! in_array($route->uri(), ['api/holidays', 'api/policies'], true))));

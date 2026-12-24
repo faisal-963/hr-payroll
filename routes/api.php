@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CareersController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EmployeeController;
+use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\LeaveCalendarController;
 use App\Http\Controllers\Api\PayrollController;
 use App\Http\Controllers\Api\PolicyController;
@@ -44,6 +45,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/policies', [PolicyController::class, 'index']);
     Route::get('/reports/leave', [ReportController::class, 'leave']);
     Route::get('/reports/leave-calendar', LeaveCalendarController::class);
+    Route::get('/reports/punctuality', [ReportController::class, 'punctuality']);
     Route::get('/documents/{document}/file', [DocumentController::class, 'file']);
 
     Route::controller(StaffRequestController::class)->prefix('requests')->group(function () {
@@ -89,7 +91,18 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
             Route::delete('/{policy}', 'destroy');
         });
 
+        Route::controller(EquipmentController::class)->prefix('equipment')->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+            Route::put('/{equipment}', 'update');
+            Route::delete('/{equipment}', 'destroy');
+            Route::post('/{equipment}/hand-over', 'handOver');
+            Route::post('/{equipment}/take-back', 'takeBack');
+        });
+
         Route::get('/reports/advances', [ReportController::class, 'advances']);
+        Route::get('/reports/payroll-cost', [ReportController::class, 'payrollCost']);
+        Route::get('/reports/headcount', [ReportController::class, 'headcount']);
 
         Route::controller(StructureController::class)->group(function () {
             Route::get('/structure', 'show');

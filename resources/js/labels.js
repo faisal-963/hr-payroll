@@ -13,6 +13,7 @@ const TONES = {
     leaveTypes: { annual: 'piece', sick: 'piece', special: 'piece', unpaid: 'piece' },
     workModes: { on_site: 'soft', hybrid: 'soft', remote: 'soft' },
     adjustmentKinds: { bonus: 'act', deduction: 'warn' },
+    equipmentKinds: { computer: 'soft', phone: 'soft', vehicle: 'soft', tool: 'soft', key: 'soft', other: 'soft' },
     stages: { applied: 'soft', interview: 'piece', offer: 'piece', hired: 'act', rejected: 'soft' },
     monthStatuses: { open: 'warn', closed: 'piece', paid: 'act' },
     dayStatuses: {

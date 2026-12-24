@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Equipment;
 use App\Models\Payslip;
 use App\Models\User;
 use App\Models\Vacancy;
@@ -34,6 +35,7 @@ class LocalizationTest extends HrTestCase
         $this->withoutMiddleware(ThrottleRequests::class);
         $id = $this->worker->id;
         $vacancy = Vacancy::create(['position_id' => $this->worker->position_id, 'openings' => 1])->id;
+        $equipment = Equipment::create(['name' => 'Laptop', 'kind' => 'computer'])->id;
         $forms = [
             ['POST', '/api/employees', ['code', 'name', 'email', 'phone', 'position_id', 'manager_id', 'shift_id', 'work_mode', 'hired_on', 'left_on', 'annual_leave_days', 'bank_name', 'bank_account', 'notes', 'basic', 'allowances']],
             ['PUT', "/api/employees/{$id}/salary", ['from_month', 'basic', 'allowances']],
@@ -41,6 +43,9 @@ class LocalizationTest extends HrTestCase
             ['POST', "/api/employees/{$id}/documents", ['document_type_id', 'number', 'expires_on', 'file']],
             ['POST', '/api/document-types', ['name', 'is_required']],
             ['POST', '/api/policies', ['title', 'body']],
+            ['POST', '/api/equipment', ['name', 'kind', 'serial', 'notes']],
+            ['POST', "/api/equipment/{$equipment}/hand-over", ['employee_id', 'given_on', 'note']],
+            ['POST', "/api/equipment/{$equipment}/take-back", ['returned_on', 'note']],
             ['PUT', '/api/payrolls/2026-02/paid', ['paid_on']],
             ['POST', '/api/departments', ['name', 'parent_id']],
             ['POST', '/api/positions', ['department_id', 'title', 'headcount']],

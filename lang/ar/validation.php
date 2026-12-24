@@ -164,5 +164,8 @@ return [
         'insurance_percent' => 'نسبة التأمينات',
         'advance_limit' => 'الحد الأعلى للسلفة',
         'alert_days' => 'أيام التنبيه',
+        'serial' => 'الرقم التسلسلي',
+        'given_on' => 'تاريخ التسليم',
+        'returned_on' => 'تاريخ الاستلام',
     ],
 ];

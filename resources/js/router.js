@@ -10,7 +10,9 @@ import RequestsPage from './pages/RequestsPage.vue';
 
 const hr = () => auth.isHr;
 const lead = () => auth.leadsTeam;
-const oneOf = (allowed) => (route) => ({ tab: allowed.includes(route.query.tab) ? route.query.tab : allowed[0] });
+const pick = (allowed, value) => (allowed.includes(value) ? value : allowed[0]);
+const oneOf = (allowed) => (route) => ({ tab: pick(allowed, route.query.tab) });
+const showOneOf = (allowed) => (route) => ({ show: pick(allowed, route.query.show) });
 
 /**
  * `props` hands URL parts to the page as props, so pages do not read the route themselves.
@@ -43,6 +45,7 @@ const router = createRouter({
         { path: '/policies', component: () => import('./pages/PoliciesPage.vue'), meta: { title: 'nav.policies', menu: '/policies' } },
         { path: '/reports', component: () => import('./pages/ReportsPage.vue'), props: (route) => ({ tab: route.query.tab }), meta: { title: 'nav.reports', menu: '/reports', allowed: lead } },
         { path: '/documents', component: () => import('./pages/DocumentsPage.vue'), props: oneOf(['checklist', 'types']), meta: { title: 'nav.documents', menu: '/documents', allowed: hr } },
+        { path: '/equipment', component: () => import('./pages/EquipmentPage.vue'), props: showOneOf(['all', 'out', 'store', 'collect']), meta: { title: 'nav.equipment', menu: '/equipment', allowed: hr } },
         { path: '/structure', component: () => import('./pages/StructurePage.vue'), props: oneOf(['departments', 'people']), meta: { title: 'nav.structure', menu: '/structure', allowed: hr } },
         { path: '/recruitment', component: () => import('./pages/RecruitmentPage.vue'), meta: { title: 'nav.recruitment', menu: '/recruitment', allowed: hr } },
         { path: '/recruitment/:id(\\d+)', component: () => import('./pages/VacancyPage.vue'), props: true, meta: { title: 'titles.vacancy', menu: '/recruitment', allowed: hr } },

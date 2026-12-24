@@ -44,6 +44,7 @@ class EmployeeResource extends JsonResource
                 'salary' => $this->whenLoaded('salaries', fn () => self::salary($this->salaryIn(Month::current()))),
                 'salaries' => $this->whenLoaded('salaries', fn () => $this->salaries->reverse()->values()->map(self::salary(...))),
                 'documents' => $this->whenLoaded('documents', fn () => $this->documents->sortBy('expires_on')->values()->map(self::document(...))),
+                'equipment' => $this->whenLoaded('held', fn () => $this->held->map(EquipmentResource::held(...))),
             ]),
         ];
     }

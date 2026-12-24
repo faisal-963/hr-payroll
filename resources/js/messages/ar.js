@@ -4,7 +4,7 @@ export default {
 
     nav: {
         home: 'الرئيسية', requests: 'الطلبات', me: 'ملفي', payslips: 'قسائم راتبي',
-        people: 'شؤون الموظفين', employees: 'الموظفون', structure: 'الهيكل التنظيمي', recruitment: 'التوظيف', documents: 'الوثائق', policies: 'سياسات الشركة',
+        people: 'شؤون الموظفين', employees: 'الموظفون', structure: 'الهيكل التنظيمي', recruitment: 'التوظيف', documents: 'الوثائق', equipment: 'العُهَد', policies: 'سياسات الشركة',
         time: 'الدوام', attendance: 'سجل الدوام', imports: 'ملفات البصمة', schedule: 'الورديات والعطل', reports: 'التقارير',
         pay: 'الرواتب', payroll: 'مسير الرواتب', adjustments: 'المكافآت والحسومات', settings: 'الإعدادات', signOut: 'تسجيل الخروج',
     },
@@ -17,6 +17,7 @@ export default {
     leaveTypes: { annual: 'سنوية', sick: 'مرضية', special: 'خاصة', unpaid: 'غير مدفوعة' },
     workModes: { on_site: 'من مقر العمل', hybrid: 'من المقر والمنزل', remote: 'عن بُعد' },
     adjustmentKinds: { bonus: 'مكافأة', deduction: 'حسم' },
+    equipmentKinds: { computer: 'حاسوب', phone: 'هاتف', vehicle: 'مركبة', tool: 'أداة', key: 'مفتاح', other: 'أخرى' },
     stages: { applied: 'متقدّم', interview: 'مقابلة', offer: 'عرض عمل', hired: 'تم التوظيف', rejected: 'مرفوض' },
     monthStatuses: { open: 'مفتوح', closed: 'مغلق', paid: 'مدفوع' },
     dayStatuses: {
@@ -72,6 +73,10 @@ export default {
         toFix: 'بصمات تحتاج إلى تصحيح', nothingToFix: 'لا يوجد ما يحتاج إلى تصحيح.', onlyOne: 'بصمة واحدة {time}', more: 'و{count} غيرها',
         documents: 'وثائق تنتهي قريباً', noDocuments: 'لا توجد وثائق تنتهي قريباً.', interviews: 'مقابلات هذا الأسبوع', noInterviews: 'لا توجد مقابلات هذا الأسبوع.',
         canClose: 'رواتب {month} جاهزة للإغلاق.',
+        toCollect: {
+            zero: 'لا توجد عُهَد بانتظار الاستلام.', one: 'عهدة واحدة ما زالت لدى موظف غادر أو سيغادر.', two: 'عهدتان ما زالتا لدى موظفين غادروا أو سيغادرون.',
+            few: '{n} عُهَد ما زالت لدى موظفين غادروا أو سيغادرون.', many: '{n} عهدة ما زالت لدى موظفين غادروا أو سيغادرون.', other: '{n} عهدة ما زالت لدى موظفين غادروا أو سيغادرون.',
+        },
     },
     mine: { title: 'ملخّصي', today: 'اليوم', late: 'التأخير هذا الشهر', balance: 'رصيد الإجازة السنوية', pending: '{days} قيد الانتظار', payslip: 'صافي راتب {month}', noPayslip: 'صافي الراتب' },
 
@@ -103,9 +108,30 @@ export default {
         name: 'العنوان', body: 'النص', deleteText: 'هل تريد حذف «{title}»؟',
     },
     reports: {
-        subtitle: 'إجازات الجميع وسلفهم في صفحة واحدة.', tabs: { leave: 'أرصدة الإجازات', calendar: 'تقويم الإجازات', advances: 'السلف' }, nobodyAway: 'لا أحد في إجازة هذا الشهر.', awayToday: 'في إجازة اليوم: {names}', allHere: 'لا أحد في إجازة اليوم.', nobody: 'لا يوجد موظفون في هذه السنة.', noAdvances: 'لا توجد أقساط سلف في هذا الشهر.',
+        subtitle: 'الإجازات والالتزام بالدوام والكلفة وحركة الموظفين.', subtitleLead: 'إجازات فريقك والتزامه بالدوام.', export: 'تصدير إلى Excel',
+        tabs: { leave: 'أرصدة الإجازات', calendar: 'تقويم الإجازات', advances: 'السلف', punctuality: 'التأخير والغياب', cost: 'كلفة الرواتب', headcount: 'حركة الموظفين' },
+        nobodyAway: 'لا أحد في إجازة هذا الشهر.', awayToday: 'في إجازة اليوم: {names}', allHere: 'لا أحد في إجازة اليوم.', nobody: 'لا يوجد موظفون في هذه السنة.', noAdvances: 'لا توجد أقساط سلف في هذا الشهر.',
         entitled: 'المستحق', used: 'المستخدم', pending: 'قيد الانتظار', left: 'المتبقي',
         total: 'مجموع السلف', before: 'المسدّد سابقاً', due: 'قسط هذا الشهر', dueIn: 'أقساط {month}', after: 'المتبقي بعده',
+
+        onTime: 'الالتزام بالوقت', lateDays: 'أيام التأخير', lateTime: 'مجموع التأخير', lateMinutes: 'التأخير (دقيقة)', earlyTime: 'خروج مبكر', earlyMinutes: 'خروج مبكر (دقيقة)', absentDays: 'أيام الغياب', workDays: 'أيام الدوام',
+        byWeekday: 'حسب أيام الأسبوع', byPerson: 'حسب الموظف', punctualityHint: 'لا تُحسب الإجازات والأذونات الموافق عليها. الأكثر غياباً أولاً.', nobodyThen: 'لا يوجد موظفون في هذا الشهر.',
+
+        costOf: 'كلفة {month}', costHint: 'ما تدفعه الشركة، بما فيه التأمينات وأقساط السلف المقتطعة من الراتب. الشهر غير المغلق محسوب حتى الآن.', beforePayroll: 'لا توجد رواتب في هذا الشهر.',
+        cost: 'الكلفة', overtime: 'العمل الإضافي', bonuses: 'المكافآت', change: 'الفرق', monthBefore: 'الشهر السابق', share: 'الحصة', lastMonths: 'الأشهر الأخيرة',
+        people: { zero: 'لا أحد', one: 'موظف واحد', two: 'موظفان', few: '{n} موظفين', many: '{n} موظفاً', other: '{n} موظف' },
+
+        today: 'على رأس عملهم اليوم', joined: 'انضمّوا', hasLeft: 'غادروا', turnover: 'معدل الدوران', turnoverHint: 'المغادرون من متوسط الفريق', lastYear: 'آخر اثني عشر شهراً', headcountHint: 'عدد الموظفين في نهاية كل شهر، ومن انضم (+) أو غادر (−) خلاله.',
+        byDepartment: 'حسب القسم', years: 'متوسط سنوات الخدمة', moves: 'المنضمون والمغادرون', noMoves: 'لم ينضم أحد ولم يغادر أحد.', move: { joined: 'انضمام', left: 'مغادرة' },
+    },
+
+    equipment: {
+        subtitle: 'ما تملكه الشركة ومَن يستخدمه.', new: 'عهدة جديدة', edit: 'تعديل العهدة', search: 'الاسم أو الرقم أو الموظف', serial: 'الرقم التسلسلي', serialHint: 'يميّز بين غرضين من النوع نفسه',
+        show: { all: 'الكل', out: 'لدى الموظفين', store: 'في المستودع', collect: 'بانتظار الاستلام' },
+        none: { all: 'لا توجد عُهَد بعد. أضف أول عهدة.', out: 'لا توجد عُهَد لدى الموظفين حالياً.', store: 'لا شيء في المستودع.', collect: 'لا توجد عُهَد بانتظار الاستلام.' },
+        with: 'لدى', inStore: 'في المستودع', since: 'منذ {date}', period: 'من {from} إلى {to}', leaves: 'آخر يوم عمل {date}', held: 'العُهَد المستلمة', bringBack: 'يجب إعادتها: آخر يوم عمل هو {date}.',
+        handOver: 'تسليم', takeBack: 'استلام', giveTitle: 'تسليم {name}', returnTitle: 'استلام {name}', givenOn: 'تاريخ التسليم', returnedOn: 'تاريخ الاستلام', note: 'ملاحظة', noteHint: 'مثل الملحقات المسلّمة معها', returnHint: 'مثل حالتها عند الاستلام',
+        history: 'السجل', historyTitle: 'سجل {name}', saved: 'تم حفظ {name}.', given: 'تم تسليم {name}.', returned: 'أُعيدت العهدة {name} إلى المستودع.', deleteText: 'هل تريد حذف {name} مع سجلها؟',
     },
     careers: {
         title: 'الشواغر المتاحة', subtitle: 'اختر شاغراً وقدّم طلبك خلال دقائق، دون إنشاء حساب.', empty: 'لا توجد شواغر متاحة حالياً.', link: 'تبحث عن عمل؟ اطّلع على الشواغر المتاحة',

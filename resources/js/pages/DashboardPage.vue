@@ -55,6 +55,9 @@ const stateText = (person) => (person.state === 'late' ? t('home.lateBy', { time
         <RouterLink v-if="hr?.can_close" :to="`/payroll/${hr.next_to_close}`" class="notice notice-act mb-3 flex flex-wrap justify-between gap-2">
             {{ t('home.canClose', { month: longMonth(hr.next_to_close) }) }} <span class="link">{{ t('payroll.review') }}</span>
         </RouterLink>
+        <RouterLink v-if="hr?.equipment_to_collect" to="/equipment?show=collect" class="notice mb-3 flex flex-wrap justify-between gap-2">
+            {{ t('home.toCollect', { n: hr.equipment_to_collect }) }} <span class="link">{{ t('nav.equipment') }}</span>
+        </RouterLink>
         <PieceStats v-if="team" :stats="stats" class="figures" />
         <MyDay v-if="home.data.mine" :mine="home.data.mine" :first="!team" />
 

@@ -7,11 +7,13 @@ use App\Http\Controllers\Api\CareersController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EmployeeController;
+use App\Http\Controllers\Api\LeaveCalendarController;
 use App\Http\Controllers\Api\PayrollController;
 use App\Http\Controllers\Api\PolicyController;
 use App\Http\Controllers\Api\PunchImportController;
 use App\Http\Controllers\Api\RecruitmentController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\SalaryCertificateController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\StaffRequestController;
@@ -41,6 +43,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/holidays', [ScheduleController::class, 'holidays']);
     Route::get('/policies', [PolicyController::class, 'index']);
     Route::get('/reports/leave', [ReportController::class, 'leave']);
+    Route::get('/reports/leave-calendar', LeaveCalendarController::class);
     Route::get('/documents/{document}/file', [DocumentController::class, 'file']);
 
     Route::controller(StaffRequestController::class)->prefix('requests')->group(function () {
@@ -67,6 +70,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
             Route::put('/employees/{employee}/salary', 'saveSalary');
             Route::delete('/salaries/{salary}', 'destroySalary');
         });
+        Route::get('/employees/{employee}/salary-certificate', SalaryCertificateController::class);
 
         Route::controller(DocumentController::class)->group(function () {
             Route::post('/employees/{employee}/documents', 'store');

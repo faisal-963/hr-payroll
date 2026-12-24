@@ -209,14 +209,17 @@ class DatabaseSeeder extends Seeder
     private function requests(): void
     {
         $day = fn (int $days) => $this->workday($days)->toDateString();
+        // Leave may not run into the next year, so around New Year it ends on 31 December.
         $leave = fn (int $from, int $to, string $type = 'annual', ?string $reason = null) => [
-            'kind' => 'leave', 'leave_type' => $type, 'starts_on' => $day($from), 'ends_on' => max($day($to), $day($from)), 'reason' => $reason,
+            'kind' => 'leave', 'leave_type' => $type, 'starts_on' => $day($from), 'reason' => $reason,
+            'ends_on' => min(max($day($to), $day($from)), substr($day($from), 0, 4).'-12-31'),
         ];
         $overtime = fn (int $on, int $minutes) => ['kind' => 'overtime', 'starts_on' => $day($on), 'minutes' => $minutes, 'reason' => 'Urgent order'];
 
         foreach ([
             ['107', $leave(-62, -60, reason: 'Family visit')], ['112', $leave(-48, -47, 'sick')], ['113', $leave(-34, -31)], ['109', $leave(-40, -40, 'unpaid')],
             ['115', $leave(-20, -18)], ['114', $leave(-1, 2, reason: 'Travel')],
+            ['108', $leave(-9, -8, 'sick')], ['113', $leave(3, 5, 'special', 'Wedding')], ['103', $leave(6, 9)], ['109', $leave(-4, -4, 'unpaid')],
             ['107', $overtime(-45, 120)], ['105', $overtime(-45, 120)], ['107', $overtime(-26, 90)], ['108', $overtime(-13, 60)],
             ['107', ['kind' => 'permission', 'starts_on' => $day(-24), 'from_time' => '08:00', 'to_time' => '09:30', 'reason' => 'Doctor']],
             ['110', ['kind' => 'advance', 'amount' => 60000, 'instalments' => 4, 'starts_on' => $this->now->subMonthsNoOverflow(2)->startOfMonth()->toDateString(), 'reason' => 'Rent']],
@@ -356,14 +359,16 @@ class DatabaseSeeder extends Seeder
         return $day;
     }
 
+    /** Runs something as if it were that moment. */
     private function at(string|CarbonImmutable $time, callable $do): mixed
     {
+        $before = CarbonImmutable::getTestNow(); // a test may have set the clock itself
         CarbonImmutable::setTestNow($time);
 
         try {
             return $do();
         } finally {
-            CarbonImmutable::setTestNow();
+            CarbonImmutable::setTestNow($before);
         }
     }
 }

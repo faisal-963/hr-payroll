@@ -79,6 +79,17 @@ return [
         'has_candidates' => 'This vacancy has candidates and cannot be deleted. Close it instead.',
     ],
 
+    'certificate' => [
+        'title' => 'Salary certificate',
+        'to_whom' => 'To whom it may concern',
+        'intro' => 'We confirm that the following details about our employee are correct:',
+        'since' => 'Works here since',
+        'until' => 'Last working day',
+        'monthly' => 'Monthly salary',
+        'purpose' => 'This certificate was issued at the request of the employee, without any liability on our part.',
+        'signature' => 'Signature and stamp',
+    ],
+
     'pdf' => [
         'payslip' => 'Payslip',
         'month' => 'Month',

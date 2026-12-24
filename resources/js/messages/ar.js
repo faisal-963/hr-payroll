@@ -89,6 +89,7 @@ export default {
         title: 'الراتب', change: 'تعديل الراتب', from: 'من {month}', legend: 'الأساسي + البدلات، شهرياً بعملة {currency}', saved: 'تم حفظ الراتب.', fromMonth: 'اعتباراً من شهر', fromHint: 'الأشهر السابقة تحتفظ بالراتب القديم',
         deleteTitle: 'حذف راتب', deleteText: 'هل تريد حذف الراتب المعتمد من {month}؟ سيعود الراتب السابق.',
     },
+    certificate: { title: 'شهادة راتب', addressedTo: 'موجّهة إلى', hint: 'مصرف أو سفارة مثلاً. إذا بقي فارغاً يُكتب «إلى من يهمه الأمر».', download: 'تنزيل PDF' },
     documents: {
         title: 'الوثائق', new: 'وثيقة جديدة', edit: 'تعديل الوثيقة', empty: 'لا توجد وثائق بعد.', saved: 'تم حفظ الوثيقة.', expired: 'منتهية', today: 'تنتهي اليوم',
         left: { zero: 'تنتهي اليوم', one: 'بقي يوم واحد', two: 'بقي يومان', few: 'بقي {n} أيام', many: 'بقي {n} يوماً', other: 'بقي {n} يوم' }, deleteTitle: 'حذف وثيقة', deleteText: 'هل تريد حذف «{type}»؟',
@@ -102,7 +103,7 @@ export default {
         name: 'العنوان', body: 'النص', deleteText: 'هل تريد حذف «{title}»؟',
     },
     reports: {
-        subtitle: 'إجازات الجميع وسلفهم في صفحة واحدة.', tabs: { leave: 'أرصدة الإجازات', advances: 'السلف' }, nobody: 'لا يوجد موظفون في هذه السنة.', noAdvances: 'لا توجد أقساط سلف في هذا الشهر.',
+        subtitle: 'إجازات الجميع وسلفهم في صفحة واحدة.', tabs: { leave: 'أرصدة الإجازات', calendar: 'تقويم الإجازات', advances: 'السلف' }, nobodyAway: 'لا أحد في إجازة هذا الشهر.', awayToday: 'في إجازة اليوم: {names}', allHere: 'لا أحد في إجازة اليوم.', nobody: 'لا يوجد موظفون في هذه السنة.', noAdvances: 'لا توجد أقساط سلف في هذا الشهر.',
         entitled: 'المستحق', used: 'المستخدم', pending: 'قيد الانتظار', left: 'المتبقي',
         total: 'مجموع السلف', before: 'المسدّد سابقاً', due: 'قسط هذا الشهر', dueIn: 'أقساط {month}', after: 'المتبقي بعده',
     },

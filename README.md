@@ -45,6 +45,8 @@ Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business sy
 - **Shifts**, including night shifts, flexible hours, steps for lateness, temporary shifts for some days, and official holidays.
 - **Requests** for leave, permissions (paid or unpaid), overtime, salary advances and missing fingerprints, approved by the manager or by HR.
 - **Payroll** calculated from all of the above, closed month by month and marked as paid, with PDF payslips and a CSV export.
+- **Leave calendar:** who is away and when, one row per person and one column per day.
+- **Salary certificate** as a PDF for a bank or an embassy, in Arabic or English.
 - **Reports** of leave balances and of the advances that are being paid back.
 - **Company policies** that everybody can read and HR can change.
 - **Self-service:** employees see their own attendance, leave balance, requests and payslips.
@@ -149,7 +151,7 @@ All paths start with `/api`. *HR* marks what only HR may call.
 |---|---|
 | Without signing in | `GET /careers`, `POST /careers/{vacancy}` |
 | Auth | `POST /login`, `POST /logout`, `GET /me`, `GET /dashboard` |
-| Employees | `GET /employees`, `GET /employees/{id}`; HR: `POST`, `PUT`, `DELETE`, plus `/account`, `/salary` and `/documents` |
+| Employees | `GET /employees`, `GET /employees/{id}`; HR: `POST`, `PUT`, `DELETE`, plus `/account`, `/salary`, `/salary-certificate` and `/documents` |
 | Documents | `GET /documents/{id}/file`; HR: `POST`, `DELETE /documents/{id}`, `GET /documents/checklist`, `/document-types` |
 | Attendance | `GET /attendance?month=`, `GET /employees/{id}/attendance?month=`; HR: `POST`, `DELETE /punches` |
 | Fingerprint files (HR) | `POST /punch-imports/preview`, `GET`, `POST`, `DELETE /punch-imports` |
@@ -157,7 +159,7 @@ All paths start with `/api`. *HR* marks what only HR may call.
 | Schedule | `GET /holidays`; HR: `/holidays`, `/shifts`, `/shift-assignments` |
 | Structure (HR) | `GET /structure`, and `POST`, `PUT`, `DELETE` on `/departments` and `/positions` |
 | Recruitment (HR) | `/vacancies`, `/vacancies/{id}/candidates`, `/candidates/{id}`, plus `/stage`, `/hire` and `/cv` |
-| Policies and reports | `GET /policies`, `GET /reports/leave?year=`; HR: `POST`, `PUT`, `DELETE /policies`, `GET /reports/advances?month=` |
+| Policies and reports | `GET /policies`, `GET /reports/leave?year=`, `GET /reports/leave-calendar?month=`; HR: `POST`, `PUT`, `DELETE /policies`, `GET /reports/advances?month=` |
 | Payroll (HR) | `GET /payrolls`, `GET /payrolls/{month}`, `POST …/close`, `…/reopen`, `PUT …/paid`, `GET …/export`, `/adjustments`, `/settings` |
 | Payslips | `GET /payslips`, `GET /payslips/{id}`, `GET /payslips/{id}/pdf` |
 
@@ -192,6 +194,8 @@ Three things to try as HR:
 1. Import `storage/app/private/demo/attlog-warehouse.dat` under *Fingerprint files*. The seeder writes it with the days that two people in the warehouse are missing.
 2. Open *Payroll*, look at last month and close it.
 3. Move a candidate to *Hired* under *Recruitment*.
+
+To start again with fresh demo data at any time: `composer demo`. It empties the database first.
 
 ### Docker (MySQL 8)
 

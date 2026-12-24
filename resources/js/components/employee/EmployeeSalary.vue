@@ -11,6 +11,7 @@ import FormActions from '../FormActions.vue';
 import FormField from '../FormField.vue';
 import Modal from '../Modal.vue';
 import Panel from '../Panel.vue';
+import SalaryCertificate from './SalaryCertificate.vue';
 
 /** The salary now, and its history. A raise counts from the month it is given for; earlier months keep the old one. */
 const props = defineProps({ employee: { type: Object, required: true } });
@@ -35,7 +36,12 @@ async function save() {
 
 <template>
     <Panel :title="t('salary.title')">
-        <template v-if="auth.isHr" #actions><button class="btn-secondary btn-small" @click="edit(employee.salary)">{{ t('salary.change') }}</button></template>
+        <template v-if="auth.isHr" #actions>
+            <div class="flex flex-wrap gap-2">
+                <SalaryCertificate :employee="employee" />
+                <button class="btn-secondary btn-small" @click="edit(employee.salary)">{{ t('salary.change') }}</button>
+            </div>
+        </template>
 
         <ul>
             <li v-for="salary in employee.salaries" :key="salary.id" class="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line py-2 last:border-0" :class="salary.id === employee.salary?.id ? '' : 'text-soft'">

@@ -1,19 +1,19 @@
 <?php
 
-namespace App\Services\Payroll;
+namespace App\Support;
 
-use App\Models\Payslip;
 use Mpdf\Config\FontVariables;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
 
 /**
- * The payslip as a PDF, in the language of the request. mPDF joins Arabic letters and lays the page out from
- * right to left, which DomPDF cannot do. Only the characters used are embedded, so a file stays small.
+ * Turns a Blade view (resources/views/pdf) into a PDF, in the language of the request. mPDF joins Arabic letters and
+ * lays the page out from right to left, which DomPDF cannot do. Only the characters used are embedded, so a file stays small.
  */
-class PayslipPdf
+class Pdf
 {
-    public function render(Payslip $payslip): string
+    /** @param array<string, mixed> $data for the view */
+    public function render(string $view, array $data): string
     {
         $mpdf = new Mpdf([
             'format' => 'A4',
@@ -32,7 +32,7 @@ class PayslipPdf
             'backupSubsFont' => ['dejavusanscondensed'],
         ]);
         $mpdf->SetDirectionality(app()->getLocale() === 'ar' ? 'rtl' : 'ltr');
-        $mpdf->WriteHTML(view('pdf.payslip', ['payslip' => $payslip->loadMissing('payroll')])->render());
+        $mpdf->WriteHTML(view($view, $data)->render());
 
         return $mpdf->Output('', Destination::STRING_RETURN);
     }

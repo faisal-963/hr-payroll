@@ -90,6 +90,7 @@ export default {
         title: 'Salary', change: 'Change salary', from: 'from {month}', legend: 'Basic + allowances, in {currency} a month', saved: 'The salary was saved.', fromMonth: 'From which month?', fromHint: 'Earlier months keep the old salary',
         deleteTitle: 'Delete salary', deleteText: 'Delete the salary from {month}? The one before it applies again.',
     },
+    certificate: { title: 'Salary certificate', addressedTo: 'Addressed to', hint: 'A bank or an embassy, for example. Empty means “To whom it may concern”.', download: 'Download PDF' },
     documents: {
         title: 'Documents', new: 'New document', edit: 'Edit document', empty: 'No documents yet.', saved: 'The document was saved.', expired: 'Expired', today: 'Expires today',
         left: { one: '{n} day left', other: '{n} days left' }, deleteTitle: 'Delete document', deleteText: 'Delete “{type}”?',
@@ -103,7 +104,7 @@ export default {
         name: 'Title', body: 'Text', deleteText: 'Delete “{title}”?',
     },
     reports: {
-        subtitle: 'Leave and advances of everybody on one page.', tabs: { leave: 'Leave balances', advances: 'Advances' }, nobody: 'Nobody worked here in this year.', noAdvances: 'No advance is paid back in this month.',
+        subtitle: 'Leave and advances of everybody on one page.', tabs: { leave: 'Leave balances', calendar: 'Leave calendar', advances: 'Advances' }, nobodyAway: 'Nobody is on leave in this month.', awayToday: 'On leave today: {names}', allHere: 'Nobody is on leave today.', nobody: 'Nobody worked here in this year.', noAdvances: 'No advance is paid back in this month.',
         entitled: 'Entitled', used: 'Used', pending: 'Waiting', left: 'Left',
         total: 'Total advances', before: 'Paid back before', due: 'This month', dueIn: 'Due in {month}', after: 'Still to come',
     },

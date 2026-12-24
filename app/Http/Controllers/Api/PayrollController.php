@@ -7,9 +7,9 @@ use App\Http\Resources\PayslipResource;
 use App\Models\Payroll;
 use App\Models\Payslip;
 use App\Services\Payroll\PayrollService;
-use App\Services\Payroll\PayslipPdf;
 use App\Support\Money;
 use App\Support\Month;
+use App\Support\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -123,12 +123,12 @@ class PayrollController extends Controller
         return new PayslipResource($payslip->load('payroll'));
     }
 
-    public function pdf(Request $request, Payslip $payslip, PayslipPdf $pdf): Response
+    public function pdf(Request $request, Payslip $payslip, Pdf $pdf): Response
     {
         $this->ensureMayRead($request, $payslip);
         $name = "payslip-{$payslip->load('payroll')->payroll->month}-{$payslip->profile['code']}.pdf";
 
-        return response($pdf->render($payslip), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$name}\""]);
+        return response($pdf->render('pdf.payslip', ['payslip' => $payslip]), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$name}\""]);
     }
 
     /** @return array{Payroll|null, Collection<int, Payslip>} */

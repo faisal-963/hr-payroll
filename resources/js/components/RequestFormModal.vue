@@ -59,13 +59,13 @@ watch(
     (first) => first > form.fields.ends_on && (form.fields.ends_on = first),
 );
 
-// What is left of the leave, and what is still owed, before asking instead of after a refusal.
+// What is left of the leave in the year it is asked for, and what is still owed, before asking instead of after a refusal.
 const info = ref(null);
 watch(
-    [() => props.open, () => form.fields.employee_id],
-    async ([open, id]) => {
+    [() => props.open, () => form.fields.employee_id, () => form.fields.starts_on.slice(0, 4)],
+    async ([open, id, year]) => {
         info.value = null;
-        if (open && id) info.value = (await api.get(`/employees/${id}`).catch(() => null))?.meta ?? null;
+        if (open && id) info.value = (await api.get(`/employees/${id}?year=${year}`).catch(() => null))?.meta ?? null;
     },
     { immediate: true },
 );

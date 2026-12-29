@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PayslipResource;
 use App\Models\Payroll;
 use App\Models\Payslip;
+use App\Services\Payroll\PayrollCheck;
 use App\Services\Payroll\PayrollService;
 use App\Support\Money;
 use App\Support\Month;
@@ -45,6 +46,7 @@ class PayrollController extends Controller
     {
         [$payroll, $payslips] = $this->load($month);
         $next = $this->payroll->nextToClose();
+        $canClose = ! $payroll && $month === $next && $month < Month::current();
 
         return response()->json(['data' => [
             'month' => $month,
@@ -54,10 +56,11 @@ class PayrollController extends Controller
                 default => 'paid',
             },
             'paid_on' => $payroll?->paid_on?->toDateString(),
-            'can_close' => ! $payroll && $month === $next && $month < Month::current(),
+            'can_close' => $canClose,
             'can_reopen' => $payroll !== null && $payroll->paid_on === null && $month === Payroll::lastClosed(),
             'next_to_close' => $next,
             'totals' => array_map(fn (string $field) => Money::format($payslips->sum($field)), ['gross' => 'gross', 'deductions' => 'deductions', 'net' => 'net']),
+            'check' => $canClose ? $this->check($month, $payslips) : null,
             'incomplete' => $payslips->sum(fn (Payslip $payslip) => $payslip->attendance['incomplete']),
             'payslips' => PayslipResource::collection($payslips),
         ]]);
@@ -129,6 +132,25 @@ class PayrollController extends Controller
         $name = "payslip-{$payslip->load('payroll')->payroll->month}-{$payslip->profile['code']}.pdf";
 
         return response($pdf->render('pdf.payslip', ['payslip' => $payslip]), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$name}\""]);
+    }
+
+    /**
+     * What to look at before closing. The month before is always closed by then, unless this is the first one.
+     *
+     * @param  Collection<int, Payslip>  $payslips
+     */
+    private function check(string $month, Collection $payslips): array
+    {
+        $before = Payroll::with('payslips')->where('month', Month::add($month, -1))->first();
+        $money = fn (array $change) => ['difference' => Money::format($change['difference'])] + $change;
+
+        return [
+            'compared_with' => $before?->month,
+            'people' => array_map(fn (array $person) => ['findings' => array_map(
+                fn (array $finding) => $finding['code'] === 'changed' ? ['reasons' => array_map($money, $finding['reasons'])] + $money($finding) : $finding,
+                $person['findings'],
+            )] + $person, (new PayrollCheck)->findings($payslips, $before?->payslips)),
+        ];
     }
 
     /** @return array{Payroll|null, Collection<int, Payslip>} */

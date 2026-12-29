@@ -49,7 +49,7 @@ class DatabaseSeeder extends Seeder
         mt_srand(963); // the same "random" company every time
         $this->now = CarbonImmutable::now();
         $firstMonth = Month::add(Month::current(), -3);
-        app(Settings::class)->save(['company_name' => 'Barada Furniture', 'first_month' => $firstMonth, 'insurance_percent' => '7.00']);
+        app(Settings::class)->save(['company_name' => 'Barada Furniture', 'first_month' => $firstMonth, 'insurance_percent' => '7.00', 'carry_over_days' => 5]);
 
         $shifts = $this->shifts();
         $this->structure($shifts);

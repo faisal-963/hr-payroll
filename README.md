@@ -51,6 +51,8 @@ Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business sy
 - **Shifts**, including night shifts, flexible hours, steps for lateness, temporary shifts for some days, and official holidays.
 - **Requests** for leave, permissions (paid or unpaid), overtime, salary advances and missing fingerprints, approved by the manager or by HR.
 - **Payroll** calculated from all of the above, closed month by month and marked as paid, with PDF payslips and a CSV export.
+- **A check before closing:** who gets much more or less than last month and which lines made the difference, who has no bank account or no salary, and who was never present, which is often a missing fingerprint file.
+- **Leave that carries over:** unused annual leave moves into the next year, up to a limit that the company sets.
 - **Leave calendar:** who is away and when, one row per person and one column per day.
 - **Salary certificate** as a PDF for a bank or an embassy, in Arabic or English.
 - **Equipment** of the company: who has it, since when, and everybody who had it before. The home page says what is still with people who leave.
@@ -94,6 +96,8 @@ Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business sy
 
 The 30 days, the rates and the percentage are settings. Everything is computed in integer cents, and each line is rounded once, so the lines always add up to the total.
 
+**The check before closing** (`PayrollCheck`) compares each payslip with the one of the month before. From a difference of 10% on it names the three lines that changed most, for example *+16%: Bonus +150.00*. A net pay below zero blocks the closing; everything else is only a hint, because a bonus or an unpaid leave can be right.
+
 **Closing a month** stores the payslips and lets employees see them. Whatever they were calculated from is locked from then on: fingerprints, requests, salaries and adjustments of that month answer `409`. Months close in order, and only the last one can be reopened, as long as it is not marked as paid.
 
 ## Fingerprint files
@@ -117,6 +121,7 @@ stateDiagram-v2
 ```
 
 - A leave counts only the working days of the person's own shift, without holidays. If a holiday is added or the shift changes later, the days are counted again.
+- What is left of the annual leave at the end of a year moves into the next one, up to the limit in the settings (0 = nothing moves). It is calculated, never stored, so a leave that is corrected later is right everywhere. Days that were already planned in the next year cannot be taken in this one as well.
 - Annual leave cannot exceed the balance, and two leaves of one person cannot overlap.
 - An approved request for a missing fingerprint adds it to the attendance. Cancelling the request takes it out again.
 - An advance is paid back in instalments, one per payroll. When it does not divide evenly, no cent is lost.
@@ -160,7 +165,7 @@ The map of the code is in [docs/architecture.md](docs/architecture.md). All path
 |---|---|
 | Without signing in | `GET /careers`, `POST /careers/{vacancy}` |
 | Auth | `POST /login`, `POST /logout`, `GET /me`, `GET /dashboard` |
-| Employees | `GET /employees`, `GET /employees/{id}`; HR: `POST`, `PUT`, `DELETE`, plus `/account`, `/salary`, `/salary-certificate` and `/documents` |
+| Employees | `GET /employees`, `GET /employees/{id}?year=` (the year of the leave balance); HR: `POST`, `PUT`, `DELETE`, plus `/account`, `/salary`, `/salary-certificate` and `/documents` |
 | Documents | `GET /documents/{id}/file`; HR: `POST`, `DELETE /documents/{id}`, `GET /documents/checklist`, `/document-types` |
 | Attendance | `GET /attendance?month=`, `GET /employees/{id}/attendance?month=`; HR: `POST`, `DELETE /punches` |
 | Fingerprint files (HR) | `POST /punch-imports/preview`, `GET`, `POST`, `DELETE /punch-imports` |
@@ -170,7 +175,7 @@ The map of the code is in [docs/architecture.md](docs/architecture.md). All path
 | Recruitment (HR) | `/vacancies`, `/vacancies/{id}/candidates`, `/candidates/{id}`, plus `/stage`, `/hire` and `/cv` |
 | Policies and reports | `GET /policies`, `GET /reports/leave?year=`, `GET /reports/leave-calendar?month=`, `GET /reports/punctuality?month=`; HR: `POST`, `PUT`, `DELETE /policies`, `GET /reports/advances?month=`, `/reports/payroll-cost?month=`, `/reports/headcount` |
 | Equipment (HR) | `GET`, `POST`, `PUT`, `DELETE /equipment`, `POST /equipment/{id}/hand-over`, `…/take-back` |
-| Payroll (HR) | `GET /payrolls`, `GET /payrolls/{month}`, `POST …/close`, `…/reopen`, `PUT …/paid`, `GET …/export`, `/adjustments`, `/settings` |
+| Payroll (HR) | `GET /payrolls`, `GET /payrolls/{month}` (with `check` when it can be closed), `POST …/close`, `…/reopen`, `PUT …/paid`, `GET …/export`, `/adjustments`, `/settings` |
 | Payslips | `GET /payslips`, `GET /payslips/{id}`, `GET /payslips/{id}/pdf` |
 
 **Language:** send `Accept-Language: ar` to get validation errors, refusals and the PDF in Arabic; anything else is answered in English. Codes and stored data are never translated.
@@ -202,7 +207,7 @@ Open <http://localhost:8000> and pick a person on the login page. The password i
 Three things to try as HR:
 
 1. Import `storage/app/private/demo/attlog-warehouse.dat` under *Fingerprint files*. The seeder writes it with the days that two people in the warehouse are missing.
-2. Open *Payroll*, look at last month and close it.
+2. Open *Payroll*, see what the check says about last month, and close it.
 3. Move a candidate to *Hired* under *Recruitment*.
 
 To start again with fresh demo data at any time: `composer demo`. It empties the database first.
@@ -241,7 +246,6 @@ The suite runs on in-memory SQLite; GitHub Actions is set up to run it on MySQL 
 
 - Reading fingerprints directly from the device over the network.
 - An email when a request is decided and when a payslip is ready.
-- Leave that carries over into the next year.
 
 ## License
 

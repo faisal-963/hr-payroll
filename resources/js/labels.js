@@ -15,6 +15,7 @@ const TONES = {
     adjustmentKinds: { bonus: 'act', deduction: 'warn' },
     equipmentKinds: { computer: 'soft', phone: 'soft', vehicle: 'soft', tool: 'soft', key: 'soft', other: 'soft' },
     stages: { applied: 'soft', interview: 'piece', offer: 'piece', hired: 'act', rejected: 'soft' },
+    findings: { negative: 'danger', no_salary: 'danger', never_present: 'danger', no_bank_account: 'warn', changed: 'warn', first: 'soft', gone: 'soft' },
     monthStatuses: { open: 'warn', closed: 'piece', paid: 'act' },
     dayStatuses: {
         present: 'act', absent: 'danger', incomplete: 'warn', leave: 'piece', holiday: 'soft', rest: 'soft', working: 'act', upcoming: 'soft', not_employed: 'soft',

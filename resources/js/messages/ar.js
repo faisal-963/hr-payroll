@@ -19,6 +19,7 @@ export default {
     adjustmentKinds: { bonus: 'مكافأة', deduction: 'حسم' },
     equipmentKinds: { computer: 'حاسوب', phone: 'هاتف', vehicle: 'مركبة', tool: 'أداة', key: 'مفتاح', other: 'أخرى' },
     stages: { applied: 'متقدّم', interview: 'مقابلة', offer: 'عرض عمل', hired: 'تم التوظيف', rejected: 'مرفوض' },
+    findings: { negative: 'تحت الصفر', no_salary: 'بلا راتب', never_present: 'لم يداوم', no_bank_account: 'بلا حساب بنكي', changed: 'تغيّر كبير', first: 'أول قسيمة', gone: 'لا قسيمة هذا الشهر' },
     monthStatuses: { open: 'مفتوح', closed: 'مغلق', paid: 'مدفوع' },
     dayStatuses: {
         present: 'حاضر', absent: 'غائب', incomplete: 'بصمة واحدة', leave: 'إجازة', holiday: 'عطلة رسمية', rest: 'يوم راحة', working: 'على رأس العمل', upcoming: 'لم يبدأ بعد', not_employed: 'خارج مدة العمل',
@@ -89,7 +90,7 @@ export default {
         workHints: { on_site: 'اليوم بلا بصمة يُحسب غياباً', hybrid: 'الأيام بلا بصمة تُحسب عملاً من المنزل', remote: 'لا يحتاج إلى بصمة' },
         tabs: { info: 'البيانات', attendance: 'الدوام', requests: 'الطلبات' },
     },
-    balance: { title: 'الإجازة السنوية {year}', of: 'بقي {left} من أصل {all}', detail: 'المستحق {entitled} · المستخدم {used} · قيد الانتظار {pending}' },
+    balance: { title: 'الإجازة السنوية {year}', of: 'بقي {left} من أصل {all}', detail: 'المستحق {entitled} · المستخدم {used} · قيد الانتظار {pending}', carried: 'من السنة الماضية: {n}' },
     salary: {
         title: 'الراتب', change: 'تعديل الراتب', from: 'من {month}', legend: 'الأساسي + البدلات، شهرياً بعملة {currency}', saved: 'تم حفظ الراتب.', fromMonth: 'اعتباراً من شهر', fromHint: 'الأشهر السابقة تحتفظ بالراتب القديم',
         deleteTitle: 'حذف راتب', deleteText: 'هل تريد حذف الراتب المعتمد من {month}؟ سيعود الراتب السابق.',
@@ -111,7 +112,7 @@ export default {
         subtitle: 'الإجازات والالتزام بالدوام والكلفة وحركة الموظفين.', subtitleLead: 'إجازات فريقك والتزامه بالدوام.', export: 'تصدير إلى Excel',
         tabs: { leave: 'أرصدة الإجازات', calendar: 'تقويم الإجازات', advances: 'السلف', punctuality: 'التأخير والغياب', cost: 'كلفة الرواتب', headcount: 'حركة الموظفين' },
         nobodyAway: 'لا أحد في إجازة هذا الشهر.', awayToday: 'في إجازة اليوم: {names}', allHere: 'لا أحد في إجازة اليوم.', nobody: 'لا يوجد موظفون في هذه السنة.', noAdvances: 'لا توجد أقساط سلف في هذا الشهر.',
-        entitled: 'المستحق', used: 'المستخدم', pending: 'قيد الانتظار', left: 'المتبقي',
+        entitled: 'المستحق', carried: 'من السنة الماضية', used: 'المستخدم', pending: 'قيد الانتظار', left: 'المتبقي',
         total: 'مجموع السلف', before: 'المسدّد سابقاً', due: 'قسط هذا الشهر', dueIn: 'أقساط {month}', after: 'المتبقي بعده',
 
         onTime: 'الالتزام بالوقت', lateDays: 'أيام التأخير', lateTime: 'مجموع التأخير', lateMinutes: 'التأخير (دقيقة)', earlyTime: 'خروج مبكر', earlyMinutes: 'خروج مبكر (دقيقة)', absentDays: 'أيام الغياب', workDays: 'أيام الدوام',
@@ -208,6 +209,11 @@ export default {
         hint: 'اسحب البطاقة إلى المرحلة التالية، أو اخترها من البطاقة. «تم التوظيف» تفتح نموذج الموظف الجديد.', hire: 'توظيف', hireTitle: 'توظيف {name}', openEmployee: 'فتح ملف الموظف',
     },
 
+    payrollCheck: {
+        title: 'راجع هؤلاء قبل الإغلاق', fine: 'لم يجد الفحص شيئاً غير معتاد في هذا الشهر.', negative: 'لا يمكن إغلاق الشهر بهذا الشكل.', neverPresent: 'غياب {days} دون أي بصمة. هل ينقص ملف؟',
+        changed: '{change} مقارنة بـ {month}: {reasons}',
+        people: { zero: 'لم يجد الفحص شيئاً.', one: 'وجد الفحص ملاحظة على موظف واحد.', two: 'وجد الفحص ملاحظات على موظفَين.', few: 'وجد الفحص ملاحظات على {n} موظفين.', many: 'وجد الفحص ملاحظات على {n} موظفاً.', other: 'وجد الفحص ملاحظات على {n} موظف.' },
+    },
     payroll: {
         subtitle: 'تُحسب من الدوام والإجازات والسلف والمكافآت.', closedBy: 'أغلقه', review: 'مراجعة', details: 'التفاصيل', export: 'تصدير (CSV)', toAttendance: 'عرض الدوام',
         openText: 'ما زال مفتوحاً: تتغير المبالغ مع كل تعديل.', closedText: 'مغلق: القسائم نهائية.', order: 'تُغلق الأشهر بالترتيب. التالي هو',
@@ -229,14 +235,14 @@ export default {
     },
 
     settings: {
-        subtitle: 'القواعد التي تُحسب بها الرواتب.', saved: 'تم حفظ الإعدادات.', company: 'الشركة', pay: 'الرواتب', alerts: 'التنبيهات',
+        subtitle: 'القواعد التي تُحسب بها الرواتب.', saved: 'تم حفظ الإعدادات.', company: 'الشركة', pay: 'الرواتب', leave: 'الإجازة السنوية', alerts: 'التنبيهات',
         fields: {
             company_name: 'اسم الشركة', currency: 'العملة', first_month: 'أول شهر', days_per_month: 'أيام الشهر', overtime_rate: 'معامل العمل الإضافي', rest_overtime_rate: 'المعامل في أيام العطلة',
-            insurance_percent: 'التأمينات (%)', advance_limit: 'أعلى سلفة', alert_days: 'التنبيه قبل انتهاء الوثيقة (أيام)',
+            insurance_percent: 'التأمينات (%)', advance_limit: 'أعلى سلفة', carry_over_days: 'الأيام المرحّلة', alert_days: 'التنبيه قبل انتهاء الوثيقة (أيام)',
         },
         hints: {
             company_name: 'يظهر في قسائم الراتب', currency: 'مثل USD', first_month: 'تبدأ الرواتب منه، ويثبت بعد إغلاق أول شهر', days_per_month: 'أجر اليوم = الراتب الأساسي ÷ هذا الرقم', overtime_rate: '1.50 تعني مرة ونصفاً',
-            rest_overtime_rate: 'يشمل العطل الرسمية', insurance_percent: 'حصة الموظف من الراتب الأساسي', advance_limit: 'بعدد الرواتب الأساسية', alert_days: 'يظهر بعدها في الصفحة الرئيسية',
+            rest_overtime_rate: 'يشمل العطل الرسمية', insurance_percent: 'حصة الموظف من الراتب الأساسي', advance_limit: 'بعدد الرواتب الأساسية', carry_over_days: 'أقصى عدد من الأيام غير المستخدمة ينتقل إلى السنة التالية. 0 = لا شيء', alert_days: 'يظهر بعدها في الصفحة الرئيسية',
         },
     },
 };

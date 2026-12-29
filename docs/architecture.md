@@ -19,6 +19,7 @@ Where everything is, and the few rules that hold it together. What the app does 
 | Fingerprint files | `Services/Imports/` | `pages/ImportsPage` | `Unit/PunchFileParserTest`, `AttendanceTest` |
 | Requests, leave balance | `Services/Requests/` | `pages/RequestsPage`, `requests.js` | `StaffRequestTest` |
 | Payroll | `Services/Payroll/` | `pages/PayrollPage`, `components/payroll/` | `Unit/PayrollCalculatorTest`, `PayrollTest` |
+| Check before closing | `Services/Payroll/PayrollCheck` | `components/payroll/PayrollCheck` | `Unit/PayrollCheckTest`, `PayrollTest` |
 | Payslip and certificate as PDF | `Support/Pdf`, `resources/views/pdf/` | `pages/PayslipsPage`, `components/employee/SalaryCertificate` | `PayrollTest`, `SalaryCertificateTest` |
 | Lateness and absence, payroll cost, team | `Services/Reports/`, one class each | `components/reports/` | `CompanyReportsTest` |
 | Leave calendar | `LeaveCalendarController` | `components/reports/LeaveCalendar` | `LeaveCalendarTest` |
@@ -26,7 +27,8 @@ Where everything is, and the few rules that hold it together. What the app does 
 
 ## Rules
 
-- **The two calculators know no database.** `DayCalculator` and `PayrollCalculator` take numbers and return numbers.
+- **The calculators know no database.** `DayCalculator` and `PayrollCalculator` take numbers and return numbers, `PayrollCheck` takes payslips and returns findings.
+- **The leave balance is never stored.** `LeaveBalance` works out the years one after the other, starting with the year of the first payroll. A new leave is checked against `free()`, which also keeps the days that next year has already used.
 - **An open month is never stored.** `PayrollService::preview()` works it out each time, and closing stores the payslips.
 - **Closed means closed.** Whatever a payslip depends on asks `PayrollLock` before it changes.
 - **Every list of people starts with `visibleTo($user)`.** A new route that is not only for HR has to be added to the list in `AccessTest`, on purpose.

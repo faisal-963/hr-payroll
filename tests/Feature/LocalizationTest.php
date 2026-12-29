@@ -59,7 +59,7 @@ class LocalizationTest extends HrTestCase
             ['POST', '/api/vacancies', ['position_id', 'openings', 'is_open', 'description']],
             ['POST', "/api/careers/{$vacancy}", ['name', 'phone', 'email', 'city', 'expected_salary', 'available_from', 'message', 'education', 'experience', 'cv']],
             ['POST', "/api/careers/{$vacancy}", [], ['education' => [['year' => 'x'], []], 'experience' => [['from' => 1, 'to' => 'x', 'company' => ['x']]]]],
-            ['PUT', '/api/settings', ['company_name', 'currency', 'first_month', 'days_per_month', 'overtime_rate', 'rest_overtime_rate', 'insurance_percent', 'advance_limit', 'alert_days']],
+            ['PUT', '/api/settings', ['company_name', 'currency', 'first_month', 'days_per_month', 'overtime_rate', 'rest_overtime_rate', 'insurance_percent', 'advance_limit', 'carry_over_days', 'alert_days']],
             ['POST', '/api/requests', ['kind', 'reason']],
             ...array_map(fn (string $kind) => ['POST', '/api/requests', ['leave_type', 'starts_on', 'ends_on', 'from_time', 'to_time', 'is_paid', 'minutes', 'amount', 'instalments', 'first_month'], ['kind' => $kind]], ['leave', 'permission', 'overtime', 'advance', 'punch']),
         ];

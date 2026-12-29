@@ -16,6 +16,7 @@ class Settings
         'rest_overtime_rate' => '2.00', // on a day off or a holiday
         'insurance_percent' => '0.00', // the employee's share, taken off the basic salary
         'advance_limit' => '2.00', // the most a person may owe, in basic salaries
+        'carry_over_days' => '0', // the most unused annual leave that moves into the next year
         'alert_days' => '30', // how early to warn that a contract or document expires
     ];
 

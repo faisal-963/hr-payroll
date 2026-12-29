@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AdvanceInstalment;
 use App\Models\StaffRequest;
+use App\Support\Settings;
 use PHPUnit\Framework\Attributes\Test;
 
 /** Leave, permission, overtime and advances: who asks, who decides, and what happens then. */
@@ -108,7 +109,7 @@ class StaffRequestTest extends HrTestCase
         $this->assertSame(3, StaffRequest::first()->days);
         $states = array_map(fn (string $day) => $this->dayOf($this->worker, "2026-03-{$day}")['status'], ['12', '13', '15', '16', '17']);
         $this->assertSame(['leave', 'rest', 'leave', 'holiday', 'leave'], $states);
-        $this->getJson("/api/employees/{$this->worker->id}")->assertJsonPath('meta.balance', ['year' => 2026, 'entitled' => 21, 'used' => 3, 'pending' => 0, 'left' => 18]);
+        $this->getJson("/api/employees/{$this->worker->id}")->assertJsonPath('meta.balance', ['year' => 2026, 'entitled' => 21, 'carried' => 0, 'used' => 3, 'pending' => 0, 'left' => 18]);
     }
 
     #[Test]
@@ -154,6 +155,44 @@ class StaffRequestTest extends HrTestCase
         $this->postJson('/api/requests', $this->leave('2026-05-03', '2026-05-05'))->assertUnprocessable();
         $this->postJson('/api/requests', $this->leave('2026-05-03', '2026-05-04'))->assertCreated();
         $this->as($this->hr)->getJson("/api/employees/{$this->helper->id}")->assertJsonPath('meta.balance.entitled', 3); // October to December
+    }
+
+    #[Test]
+    public function unused_leave_moves_into_the_next_year_up_to_the_limit(): void
+    {
+        $balance = fn (int $year) => $this->as($this->hr)->getJson("/api/employees/{$this->worker->id}?year={$year}")->assertOk()->json('meta.balance');
+        $this->approved($this->worker, $this->leave('2026-04-05', '2026-04-23')); // 15 of 21 working days
+        $this->assertSame([0, 21], [$balance(2027)['carried'], $balance(2027)['left']]); // nothing moves unless the company wants it
+
+        app(Settings::class)->save(['carry_over_days' => 5]);
+        $this->assertSame([0, 6], [$balance(2026)['carried'], $balance(2026)['left']]); // the first year of the app has nothing before it
+        $this->assertSame([5, 26], [$balance(2027)['carried'], $balance(2027)['left']]); // five of the six
+
+        // Two more days this year leave four to carry over. In 2028 it is five of the 25 again, not nine.
+        $this->approved($this->worker, $this->leave('2026-05-03', '2026-05-04'));
+        $this->assertSame([4, 25], [$balance(2027)['carried'], $balance(2027)['left']]);
+        $this->assertSame([5, 26], [$balance(2028)['carried'], $balance(2028)['left']]);
+
+        $rows = collect($this->getJson('/api/reports/leave?year=2027')->assertOk()->json('data'))->keyBy('employee.id');
+        $this->assertSame([4, 25], [$rows[$this->worker->id]['carried'], $rows[$this->worker->id]['left']]);
+        $this->assertSame([5, 26], [$rows[$this->helper->id]['carried'], $rows[$this->helper->id]['left']]);
+        $this->getJson("/api/employees/{$this->worker->id}?year=x")->assertUnprocessable();
+    }
+
+    #[Test]
+    public function days_that_were_carried_over_and_planned_cannot_be_taken_twice(): void
+    {
+        app(Settings::class)->save(['carry_over_days' => 5]);
+        $this->worker->update(['annual_leave_days' => 10]);
+
+        // 14 working days in 2027: its own ten and four of the five that move there.
+        $this->approved($this->worker, $this->leave('2027-02-07', '2027-02-24'));
+        $this->assertSame(14, StaffRequest::first()->days);
+
+        // So of the ten of 2026 only six are still free.
+        $this->as($this->worker)->postJson('/api/requests', $this->leave('2026-04-05', '2026-04-13'))->assertUnprocessable()->assertJsonValidationErrorFor('ends_on'); // seven
+        $this->postJson('/api/requests', $this->leave('2026-04-05', '2026-04-12'))->assertCreated()->assertJsonPath('data.days', 6);
+        $this->as($this->hr)->getJson("/api/employees/{$this->worker->id}?year=2027")->assertJsonPath('meta.balance.left', 0);
     }
 
     #[Test]

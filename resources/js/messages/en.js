@@ -20,6 +20,7 @@ export default {
     adjustmentKinds: { bonus: 'Bonus', deduction: 'Deduction' },
     equipmentKinds: { computer: 'Computer', phone: 'Phone', vehicle: 'Vehicle', tool: 'Tool', key: 'Key', other: 'Other' },
     stages: { applied: 'Applied', interview: 'Interview', offer: 'Offer', hired: 'Hired', rejected: 'Rejected' },
+    findings: { negative: 'Below zero', no_salary: 'No salary', never_present: 'Never present', no_bank_account: 'No bank account', changed: 'Changed a lot', first: 'First payslip', gone: 'No payslip any more' },
     monthStatuses: { open: 'Open', closed: 'Closed', paid: 'Paid' },
     dayStatuses: {
         present: 'Present', absent: 'Absent', incomplete: 'One fingerprint', leave: 'Leave', holiday: 'Holiday', rest: 'Day off', working: 'At work', upcoming: 'Not started', not_employed: 'Not employed',
@@ -87,7 +88,7 @@ export default {
         workHints: { on_site: 'A day without a fingerprint is an absence', hybrid: 'Days without a fingerprint count as worked at home', remote: 'Needs no fingerprint' },
         tabs: { info: 'Information', attendance: 'Attendance', requests: 'Requests' },
     },
-    balance: { title: 'Annual leave {year}', of: '{left} of {all} days left', detail: 'Entitled {entitled} · used {used} · waiting {pending}' },
+    balance: { title: 'Annual leave {year}', of: '{left} of {all} days left', detail: 'Entitled {entitled} · used {used} · waiting {pending}', carried: 'From last year: {n}' },
     salary: {
         title: 'Salary', change: 'Change salary', from: 'from {month}', legend: 'Basic + allowances, in {currency} a month', saved: 'The salary was saved.', fromMonth: 'From which month?', fromHint: 'Earlier months keep the old salary',
         deleteTitle: 'Delete salary', deleteText: 'Delete the salary from {month}? The one before it applies again.',
@@ -109,7 +110,7 @@ export default {
         subtitle: 'Leave, punctuality, costs and the team.', subtitleLead: 'The leave and punctuality of your people.', export: 'Export to Excel',
         tabs: { leave: 'Leave balances', calendar: 'Leave calendar', advances: 'Advances', punctuality: 'Lateness and absence', cost: 'Payroll cost', headcount: 'Team' },
         nobodyAway: 'Nobody is on leave in this month.', awayToday: 'On leave today: {names}', allHere: 'Nobody is on leave today.', nobody: 'Nobody worked here in this year.', noAdvances: 'No advance is paid back in this month.',
-        entitled: 'Entitled', used: 'Used', pending: 'Waiting', left: 'Left',
+        entitled: 'Entitled', carried: 'From last year', used: 'Used', pending: 'Waiting', left: 'Left',
         total: 'Total advances', before: 'Paid back before', due: 'This month', dueIn: 'Due in {month}', after: 'Still to come',
 
         onTime: 'On time', lateDays: 'Late days', lateTime: 'Late in total', lateMinutes: 'Late (minutes)', earlyTime: 'Left early', earlyMinutes: 'Left early (minutes)', absentDays: 'Absent days', workDays: 'Working days',
@@ -204,6 +205,11 @@ export default {
         hint: 'Drag a card to the next stage, or choose it on the card. “Hired” opens the form of the new employee.', hire: 'Hire', hireTitle: 'Hire {name}', openEmployee: 'Open employee',
     },
 
+    payrollCheck: {
+        title: 'Look at these before closing', fine: 'The check found nothing unusual in this month.', negative: 'The month cannot be closed like this.', neverPresent: '{days} absent and not one fingerprint. Is a file missing?',
+        changed: '{change} compared with {month}: {reasons}',
+        people: { one: 'The check found something for {n} employee.', other: 'The check found something for {n} employees.' },
+    },
     payroll: {
         subtitle: 'Calculated from attendance, leave, advances and bonuses.', closedBy: 'Closed by', review: 'Review', details: 'Details', export: 'Export (CSV)', toAttendance: 'See the attendance',
         openText: 'Still open: the amounts follow every change.', closedText: 'Closed: the payslips are final.', order: 'Months are closed in order. The next one is',
@@ -225,14 +231,14 @@ export default {
     },
 
     settings: {
-        subtitle: 'The rules the salaries are calculated with.', saved: 'The settings were saved.', company: 'Company', pay: 'Pay', alerts: 'Reminders',
+        subtitle: 'The rules the salaries are calculated with.', saved: 'The settings were saved.', company: 'Company', pay: 'Pay', leave: 'Annual leave', alerts: 'Reminders',
         fields: {
             company_name: 'Company name', currency: 'Currency', first_month: 'First month', days_per_month: 'Days in a month', overtime_rate: 'Overtime rate', rest_overtime_rate: 'Rate on days off',
-            insurance_percent: 'Insurance (%)', advance_limit: 'Highest advance', alert_days: 'Days before a document expires',
+            insurance_percent: 'Insurance (%)', advance_limit: 'Highest advance', carry_over_days: 'Days carried over', alert_days: 'Days before a document expires',
         },
         hints: {
             company_name: 'Shown on payslips', currency: 'For example USD', first_month: 'Payroll starts here. Fixed once a month is closed', days_per_month: 'A day’s pay = basic salary ÷ this', overtime_rate: '1.50 = one and a half times',
-            rest_overtime_rate: 'Also on holidays', insurance_percent: 'The employee’s share of the basic salary', advance_limit: 'In basic salaries', alert_days: 'From then on it is on the home page',
+            rest_overtime_rate: 'Also on holidays', insurance_percent: 'The employee’s share of the basic salary', advance_limit: 'In basic salaries', carry_over_days: 'The most unused days that move into the next year. 0 = none', alert_days: 'From then on it is on the home page',
         },
     },
 };

@@ -262,6 +262,7 @@ return [
         'rest_overtime_rate' => 'rate on days off',
         'insurance_percent' => 'insurance',
         'advance_limit' => 'advance limit',
+        'carry_over_days' => 'days carried over',
         'alert_days' => 'days before expiry',
         'serial' => 'serial number',
         'given_on' => 'handover date',

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Adjustment;
 use App\Models\AdvanceInstalment;
+use App\Models\Employee;
 use App\Models\Payroll;
 use App\Models\Payslip;
 use Illuminate\Http\UploadedFile;
@@ -63,6 +64,42 @@ class PayrollTest extends HrTestCase
 
         $this->getJson('/api/payrolls')->assertJsonPath('data.0', ['month' => '2026-03', 'status' => 'open', 'can_close' => false])
             ->assertJsonPath('data.1.net', '3600.00')->assertJsonPath('data.1.closed_by', $this->hr->name);
+    }
+
+    #[Test]
+    public function the_check_before_closing_compares_with_the_month_before(): void
+    {
+        // The first month has nothing to compare with, but nobody here has a bank account.
+        $check = $this->as($this->hr)->getJson('/api/payrolls/2026-02')->assertOk()->json('data.check');
+        $this->assertNull($check['compared_with']);
+        $this->assertSame([['code' => 'no_bank_account']], $check['people'][0]['findings']);
+        Employee::query()->update(['bank_name' => 'Bank', 'bank_account' => '1']);
+        $this->getJson('/api/payrolls/2026-02')->assertJsonPath('data.check.people', []);
+        $this->close()->assertOk()->assertJsonPath('data.check', null);
+        $this->getJson('/api/payrolls/2026-03')->assertJsonPath('data.check', null); // not over yet
+
+        // March, with 22 working days: only the worker comes, on every day but two, and gets a bonus.
+        Carbon::setTestNow('2026-04-01 12:00:00');
+        foreach (range(3, 31) as $day) {
+            $date = sprintf('2026-03-%02d', $day);
+            if (Carbon::parse($date)->dayOfWeek <= 4) {
+                $this->punch($this->worker, "{$date} 09:00", "{$date} 17:00");
+            }
+        }
+        $this->as($this->hr)->postJson('/api/adjustments', ['employee_id' => $this->worker->id, 'month' => '2026-03', 'kind' => 'bonus', 'amount' => '240', 'reason' => 'Target'])->assertCreated();
+        $this->stranger->update(['left_on' => '2026-02-28']);
+
+        $check = $this->getJson('/api/payrolls/2026-03')->assertOk()->json('data.check');
+        $people = array_column($check['people'], 'findings', 'employee_id');
+        $this->assertSame('2026-02', $check['compared_with']);
+        // 900 + 240 − 2 days of 30 = 1080, so +180, which is 20%.
+        $this->assertEquals([[
+            'code' => 'changed', 'difference' => '180.00', 'percent' => 20,
+            'reasons' => [['code' => 'bonus', 'difference' => '240.00'], ['code' => 'absence', 'difference' => '-60.00']],
+        ]], $people[$this->worker->id]);
+        $this->assertSame(['never_present', 'changed'], array_column($people[$this->helper->id], 'code'));
+        $this->assertSame([['code' => 'gone']], $people[$this->stranger->id]);
+        $this->assertSame($this->stranger->id, end($check['people'])['employee_id']); // the most urgent first
     }
 
     #[Test]

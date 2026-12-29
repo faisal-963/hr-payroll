@@ -17,6 +17,7 @@ import LoadError from '../components/LoadError.vue';
 import Modal from '../components/Modal.vue';
 import PageHeader from '../components/PageHeader.vue';
 import Panel from '../components/Panel.vue';
+import PayrollCheck from '../components/payroll/PayrollCheck.vue';
 import PayslipLines from '../components/payroll/PayslipLines.vue';
 import SearchInput from '../components/SearchInput.vue';
 import StatusBadge from '../components/StatusBadge.vue';
@@ -83,6 +84,8 @@ async function download(url, filename) {
         </p>
         <p v-if="payroll.data.status === 'open' && payroll.data.incomplete" class="notice mb-3">{{ t('payroll.incomplete', { n: payroll.data.incomplete }) }}</p>
 
+        <PayrollCheck v-if="payroll.data.check" :check="payroll.data.check" @open="(id) => (shown = payroll.data.payslips.find((payslip) => payslip.employee_id === id))" />
+
         <PieceStats :stats="stats" class="figures" />
         <Panel class="mt-1">
             <SearchInput v-model="search" :delay="0" :placeholder="t('employees.searchName')" :aria-label="t('employees.searchName')" class="mb-4 max-w-xs" />
@@ -145,6 +148,7 @@ async function download(url, filename) {
             @close="closing = false"
             @done="(toast.success(t('payroll.closed')), payroll.load())"
         >
+            <p v-if="payroll.data.check?.people.length" class="notice mt-3">{{ t('payrollCheck.people', { n: payroll.data.check.people.length }) }}</p>
             <p v-if="payroll.data.incomplete" class="notice mt-3">{{ t('payroll.incomplete', { n: payroll.data.incomplete }) }}</p>
         </ConfirmDialog>
         <ConfirmDialog

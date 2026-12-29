@@ -46,7 +46,8 @@ class EmployeeController extends Controller
 
     public function show(Request $request, Employee $employee, LeaveBalance $balance, RequestService $requests): EmployeeResource
     {
-        $extra = ['balance' => $balance->of($employee, now()->year)];
+        $request->validate(['year' => ['nullable', 'integer', 'between:2000,2100']]); // of the balance; without it, this year
+        $extra = ['balance' => $balance->of($employee, $request->integer('year') ?: now()->year)];
         if ($request->user()->isHr() || $request->user()->id === $employee->user_id) {
             $extra['owed'] = Money::format($requests->owed($employee));
         }

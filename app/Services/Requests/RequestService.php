@@ -193,7 +193,7 @@ class RequestService
             if ($request->starts_on->year !== $request->ends_on->year) {
                 return ['ends_on', __('messages.requests.two_years')]; // each year has its own balance
             }
-            $left = $this->balance->of($employee, $request->starts_on->year, $request->exists ? $request : null)['left'];
+            $left = $this->balance->free($employee, $request->starts_on->year, $request->exists ? $request : null);
             if ($request->days > $left) {
                 return ['ends_on', __('messages.requests.balance', ['days' => $request->days, 'left' => $left])];
             }

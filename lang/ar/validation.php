@@ -163,6 +163,7 @@ return [
         'rest_overtime_rate' => 'معامل العمل في العطلة',
         'insurance_percent' => 'نسبة التأمينات',
         'advance_limit' => 'الحد الأعلى للسلفة',
+        'carry_over_days' => 'الأيام المرحّلة',
         'alert_days' => 'أيام التنبيه',
         'serial' => 'الرقم التسلسلي',
         'given_on' => 'تاريخ التسليم',

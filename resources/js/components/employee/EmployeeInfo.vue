@@ -17,7 +17,8 @@ const props = defineProps({ employee: { type: Object, required: true }, meta: Ob
 defineEmits(['changed']);
 
 const balance = computed(() => props.meta?.balance);
-const percentLeft = computed(() => (balance.value?.entitled ? (balance.value.left / balance.value.entitled) * 100 : 0));
+const allDays = computed(() => balance.value.entitled + balance.value.carried);
+const percentLeft = computed(() => (allDays.value ? (balance.value.left / allDays.value) * 100 : 0));
 </script>
 
 <template>
@@ -47,8 +48,8 @@ const percentLeft = computed(() => (balance.value?.entitled ? (balance.value.lef
         <div class="grid gap-1">
             <Panel v-if="balance" :title="t('balance.title', { year: String(balance.year) })">
                 <p class="mb-2 text-2xl font-bold tabular-nums">{{ t('units.days', { n: balance.left }) }}</p>
-                <PieceBar :percent="percentLeft" :label="t('balance.of', { left: balance.left, all: balance.entitled })" />
-                <p class="mt-2 text-sm text-soft">{{ t('balance.detail', { entitled: balance.entitled, used: balance.used, pending: balance.pending }) }}</p>
+                <PieceBar :percent="percentLeft" :label="t('balance.of', { left: balance.left, all: allDays })" />
+                <p class="mt-2 text-sm text-soft">{{ t('balance.detail', { entitled: balance.entitled, used: balance.used, pending: balance.pending }) }}<template v-if="balance.carried"> · {{ t('balance.carried', { n: balance.carried }) }}</template></p>
             </Panel>
             <EmployeeSalary v-if="employee.salaries" :employee="employee" @changed="$emit('changed')" />
             <Panel v-if="Number(meta?.owed)" :title="t('employees.owed')">

@@ -18,6 +18,7 @@ class SettingsRequest extends FormRequest
             'rest_overtime_rate' => ['required', 'decimal:0,2', 'between:0,5'],
             'insurance_percent' => ['required', 'decimal:0,2', 'between:0,50'],
             'advance_limit' => ['required', 'decimal:0,2', 'between:0,12'],
+            'carry_over_days' => ['required', 'integer', 'between:0,60'],
             'alert_days' => ['required', 'integer', 'between:1,365'],
         ];
     }

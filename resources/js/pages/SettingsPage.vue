@@ -21,6 +21,7 @@ const decimal = { inputmode: 'decimal', dir: 'ltr' };
 const groups = computed(() => [
     { title: t('settings.company'), fields: { company_name: {}, currency: { maxlength: 10 }, first_month: { type: 'month', disabled: Boolean(settings.meta?.last_closed) } } },
     { title: t('settings.pay'), fields: { days_per_month: { type: 'number', min: 20, max: 31 }, overtime_rate: decimal, rest_overtime_rate: decimal, insurance_percent: decimal, advance_limit: decimal } },
+    { title: t('settings.leave'), fields: { carry_over_days: { type: 'number', min: 0, max: 60 } } },
     { title: t('settings.alerts'), fields: { alert_days: { type: 'number', min: 1, max: 365 } } },
 ]);
 

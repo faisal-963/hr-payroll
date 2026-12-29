@@ -13,6 +13,7 @@ import YearNav from '../YearNav.vue';
 /** The annual leave of everybody in one year: what they are entitled to, what they took and what is left. */
 const year = ref(new Date().getFullYear());
 const report = useResource(() => `/reports/leave?year=${year.value}`);
+const all = (row) => row.entitled + row.carried;
 </script>
 
 <template>
@@ -28,6 +29,7 @@ const report = useResource(() => `/reports/leave?year=${year.value}`);
                         <th>{{ t('fields.employee') }}</th>
                         <th>{{ t('fields.hiredOn') }}</th>
                         <th class="num">{{ t('reports.entitled') }}</th>
+                        <th class="num">{{ t('reports.carried') }}</th>
                         <th class="num">{{ t('reports.used') }}</th>
                         <th class="num">{{ t('reports.pending') }}</th>
                         <th class="num">{{ t('reports.left') }}</th>
@@ -39,10 +41,11 @@ const report = useResource(() => `/reports/leave?year=${year.value}`);
                         <td><RouterLink :to="`/employees/${row.employee.id}?tab=requests`" class="link"><bdi>{{ row.employee.name }}</bdi></RouterLink></td>
                         <td class="text-soft">{{ date(row.hired_on) }}</td>
                         <td class="num">{{ row.entitled }}</td>
+                        <td class="num" :class="row.carried ? '' : 'text-soft'">{{ row.carried || '—' }}</td>
                         <td class="num">{{ row.used }}</td>
                         <td class="num" :class="row.pending ? '' : 'text-soft'">{{ row.pending || '—' }}</td>
                         <td class="num font-semibold">{{ row.left }}</td>
-                        <td><PieceBar :percent="row.entitled ? (row.left / row.entitled) * 100 : 0" :label="t('balance.of', { left: row.left, all: row.entitled })" /></td>
+                        <td><PieceBar :percent="all(row) ? (row.left / all(row)) * 100 : 0" :label="t('balance.of', { left: row.left, all: all(row) })" /></td>
                     </tr>
                 </tbody>
             </table>
